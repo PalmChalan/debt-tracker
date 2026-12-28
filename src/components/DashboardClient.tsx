@@ -35,6 +35,7 @@ import type {
   PaymentRow,
 } from "@/db/schema";
 import { DebtFormModal } from "@/components/DebtFormModal";
+import { useAppLanguage } from "@/components/LanguageContext";
 import { LogPaymentModal } from "@/components/LogPaymentModal";
 import { MemberBadge } from "@/components/MemberBadge";
 import { useToast } from "@/components/ToastProvider";
@@ -98,7 +99,7 @@ export function DashboardClient({
     kind: "regular" | "extra_lump_sum";
   }>({ open: false, debt: null, kind: "regular" });
 
-  const lang = settings.language;
+  const lang = useAppLanguage(settings.language);
   const currency = settings.currencyCode;
   const t = getDictionary(lang);
   const currentYM = getCurrentYearMonth();
@@ -602,9 +603,7 @@ export function DashboardClient({
                       strokeLinecap="round"
                       strokeDasharray={ringCircumference}
                       strokeDashoffset={ringOffset}
-                      style={{
-                        transition: "stroke-dashoffset 420ms var(--ease-out)",
-                      }}
+                      className="progress-ring-circle"
                     />
                   </svg>
                   <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
@@ -857,14 +856,14 @@ export function DashboardClient({
                       }}
                     >
                       <tr className="text-xs font-semibold">
-                        <th className="px-6 py-3">{t.debts.form.nameLabel}</th>
-                        <th className="px-3 py-3 text-right">{t.debts.remaining}</th>
-                        <th className="px-3 py-3 text-right">{t.common.apr}</th>
-                        <th className="px-3 py-3 text-right">{t.debts.monthlyMin}</th>
-                        <th className="px-3 py-3 text-right">
+                        <th className="px-6 py-3 whitespace-nowrap">{t.debts.form.nameLabel}</th>
+                        <th className="px-3 py-3 text-right whitespace-nowrap">{t.debts.remaining}</th>
+                        <th className="px-3 py-3 text-right whitespace-nowrap">{t.common.apr}</th>
+                        <th className="px-3 py-3 text-right whitespace-nowrap">{t.debts.monthlyMin}</th>
+                        <th className="px-3 py-3 text-right whitespace-nowrap">
                           {t.debts.monthlyInterest}
                         </th>
-                        <th className="px-6 py-3 text-right">{t.common.actions}</th>
+                        <th className="px-6 py-3 text-right whitespace-nowrap">{t.common.actions}</th>
                       </tr>
                     </thead>
                     <tbody
@@ -987,13 +986,11 @@ export function DashboardClient({
                                   {!isPaid && (
                                     <button
                                       type="button"
-                                      disabled={
-                                        isPending && quickPayingId === debt.id
-                                      }
+                                      disabled={isPending}
                                       onClick={() =>
                                         handleQuickPayMinimum(debt, minPay)
                                       }
-                                      className="btn-mint !min-h-9 !px-3 !py-1.5 !text-xs"
+                                      className="btn-mint !min-h-9 !px-3 !py-1.5 !text-xs whitespace-nowrap"
                                     >
                                       {isPending && quickPayingId === debt.id ? (
                                         <>
@@ -1019,7 +1016,7 @@ export function DashboardClient({
                                           : "regular",
                                       })
                                     }
-                                    className="btn-secondary !min-h-9 !px-3 !py-1.5 !text-xs"
+                                    className="btn-secondary !min-h-9 !px-3 !py-1.5 !text-xs whitespace-nowrap"
                                   >
                                     {isPaid
                                       ? t.dashboard.payExtra

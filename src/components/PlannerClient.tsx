@@ -14,6 +14,7 @@ import {
   YAxis,
 } from "recharts";
 import type { AppSettingsRow, DebtRow, FamilyMemberRow } from "@/db/schema";
+import { useAppLanguage } from "@/components/LanguageContext";
 import { MemberBadge } from "@/components/MemberBadge";
 import {
   computeRequiredMinimum,
@@ -41,7 +42,7 @@ export function PlannerClient({
   members: FamilyMemberRow[];
   debts: DebtRow[];
 }) {
-  const lang = settings.language;
+  const lang = useAppLanguage(settings.language);
   const currency = settings.currencyCode;
   const currencyCfg = getCurrencyConfig(currency);
   const t = getDictionary(lang);
@@ -77,10 +78,11 @@ export function PlannerClient({
       const raw = window.localStorage.getItem(PLANNER_STORAGE_KEY);
       if (raw) {
         const saved = JSON.parse(raw);
-        if (typeof saved.extraBudgetInput === "string") {
+        const sameCurrency = !saved.currencyCode || saved.currencyCode === currency;
+        if (sameCurrency && typeof saved.extraBudgetInput === "string") {
           setExtraBudgetInput(saved.extraBudgetInput);
         }
-        if (typeof saved.lumpSumInput === "string") {
+        if (sameCurrency && typeof saved.lumpSumInput === "string") {
           setLumpSumInput(saved.lumpSumInput);
         }
         if (typeof saved.rollover === "boolean") {
@@ -95,6 +97,7 @@ export function PlannerClient({
           setSelectedStrategy(saved.selectedStrategy);
         }
         if (
+          sameCurrency &&
           saved.customAllocInputs &&
           typeof saved.customAllocInputs === "object"
         ) {
@@ -106,7 +109,7 @@ export function PlannerClient({
     } finally {
       setHydrated(true);
     }
-  }, []);
+  }, [currency]);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -114,6 +117,7 @@ export function PlannerClient({
       window.localStorage.setItem(
         PLANNER_STORAGE_KEY,
         JSON.stringify({
+          currencyCode: currency,
           extraBudgetInput,
           lumpSumInput,
           rollover,
@@ -715,15 +719,17 @@ export function PlannerClient({
                   dataKey="snowball"
                   stroke="var(--chart-secondary)"
                   strokeWidth={selectedStrategy === "snowball" ? 3.25 : 2}
+                  strokeDasharray="6 3"
                   dot={false}
                   isAnimationActive={false}
                 />
-                {totalCustomExtraMinor > 0 && (
+                {(selectedStrategy === "custom" || totalCustomExtraMinor > 0) && (
                   <Line
                     type="monotone"
                     dataKey="custom"
                     stroke="var(--chart-tertiary)"
                     strokeWidth={selectedStrategy === "custom" ? 3.25 : 2}
+                    strokeDasharray="2 2"
                     dot={false}
                     isAnimationActive={false}
                   />
@@ -759,7 +765,7 @@ export function PlannerClient({
             {activeSim.payoffMilestones.map((m, idx) => (
               <li
                 key={m.debtId}
-                className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-[var(--bg-subtle)]/40 transition-colors"
+                className="flex flex-col gap-2.5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between hover:bg-[var(--bg-subtle)]/40 transition-colors"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <span
@@ -778,7 +784,7 @@ export function PlannerClient({
                     {m.debtName}
                   </Link>
                 </div>
-                <div className="flex items-center gap-2.5 shrink-0">
+                <div className="flex items-center justify-between gap-2.5 pl-9 sm:pl-0 sm:justify-end shrink-0">
                   <div className="flex items-center gap-1.5 text-xs font-bold tabular-nums">
                     <CheckCircle2
                       className="h-3.5 w-3.5"
@@ -789,7 +795,7 @@ export function PlannerClient({
                   </div>
                   <Link
                     href={`/debts/${m.debtId}`}
-                    className="pressable inline-flex min-h-8 items-center rounded-lg border px-2.5 py-1 text-xs font-semibold hover:bg-[var(--bg-subtle)] no-underline"
+                    className="pressable inline-flex min-h-11 md:min-h-8 items-center rounded-lg border px-3 py-1 text-xs font-semibold hover:bg-[var(--bg-subtle)] no-underline whitespace-nowrap"
                     style={{
                       borderColor: "var(--border-strong)",
                       color: "var(--accent-text)",

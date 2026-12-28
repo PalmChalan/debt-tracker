@@ -15,6 +15,7 @@ import {
   WalletCards,
 } from "lucide-react";
 import type { AppSettingsRow, Language, ThemeMode } from "@/db/schema";
+import { LanguageContext } from "@/components/LanguageContext";
 import { SegmentedControl } from "@/components/SegmentedControl";
 import { ToastProvider, useToast } from "@/components/ToastProvider";
 import { updateSettingsAction } from "@/lib/actions/settings";
@@ -286,11 +287,7 @@ function AppShellInner({
                 disabled={savingLang}
                 size="sm"
                 fullWidth
-                ariaLabel={
-                  language === "en"
-                    ? t.a11y.switchToThai
-                    : t.a11y.switchToEnglish
-                }
+                ariaLabel={t.settings.languageLabel}
                 options={[
                   { value: "en", label: "EN" },
                   { value: "th", label: "ไทย" },
@@ -304,9 +301,7 @@ function AppShellInner({
                 disabled={savingTheme}
                 size="sm"
                 fullWidth
-                ariaLabel={
-                  resolvedDark ? t.a11y.switchToLight : t.a11y.switchToDark
-                }
+                ariaLabel={t.settings.themeLabel}
                 options={[
                   {
                     value: "light",
@@ -342,10 +337,10 @@ function AppShellInner({
           borderColor: "var(--border-hairline)",
         }}
       >
-        <div className="mx-auto flex h-15 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-3 sm:px-6">
           <Link
             href="/"
-            className="flex min-w-0 items-center gap-2.5 text-[var(--text-primary)] no-underline"
+            className="flex min-w-0 items-center gap-2 text-[var(--text-primary)] no-underline"
           >
             <span
               aria-hidden="true"
@@ -357,12 +352,12 @@ function AppShellInner({
             >
               <WalletCards className="h-4 w-4" strokeWidth={2} />
             </span>
-            <span className="font-display truncate text-base font-bold">
+            <span className="font-display truncate text-[15px] sm:text-base font-bold">
               {t.appName}
             </span>
           </Link>
 
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5">
             <button
               type="button"
               onClick={handleToggleLanguage}
@@ -370,7 +365,7 @@ function AppShellInner({
               aria-label={
                 language === "en" ? t.a11y.switchToThai : t.a11y.switchToEnglish
               }
-              className="pressable inline-flex min-h-10 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold cursor-pointer hover:bg-[var(--bg-subtle)] disabled:opacity-60"
+              className="pressable inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-semibold cursor-pointer hover:bg-[var(--bg-subtle)] disabled:opacity-60"
               style={{
                 borderColor: "var(--border-strong)",
                 color: "var(--text-primary)",
@@ -412,7 +407,7 @@ function AppShellInner({
               aria-label={
                 resolvedDark ? t.a11y.switchToLight : t.a11y.switchToDark
               }
-              className="pressable inline-flex h-10 w-10 items-center justify-center rounded-xl border cursor-pointer hover:bg-[var(--bg-subtle)] disabled:opacity-60"
+              className="pressable inline-flex h-11 w-11 items-center justify-center rounded-xl border cursor-pointer hover:bg-[var(--bg-subtle)] disabled:opacity-60"
               style={{
                 borderColor: "var(--border-strong)",
                 color: "var(--text-secondary)",
@@ -430,12 +425,14 @@ function AppShellInner({
       </header>
 
       {/* Main Workspace */}
-      <main
-        id="main-content"
-        className="w-full flex-1 min-w-0 px-4 pt-6 pb-24 sm:px-6 lg:px-10 lg:py-8"
-      >
-        <div className="mx-auto w-full max-w-[1120px]">{children}</div>
-      </main>
+      <LanguageContext.Provider value={language}>
+        <main
+          id="main-content"
+          className="w-full flex-1 min-w-0 px-4 pt-6 pb-24 sm:px-6 lg:px-10 lg:py-8"
+        >
+          <div className="mx-auto w-full max-w-[1120px]">{children}</div>
+        </main>
+      </LanguageContext.Provider>
 
       {/* Mobile / Tablet Bottom Tab Bar */}
       <nav

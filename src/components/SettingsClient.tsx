@@ -18,6 +18,7 @@ import type {
   ThemeMode,
 } from "@/db/schema";
 import { HoldConfirmButton } from "@/components/HoldConfirmButton";
+import { useAppLanguage } from "@/components/LanguageContext";
 import { MEMBER_COLORS, MemberBadge } from "@/components/MemberBadge";
 import { ConfirmDialog } from "@/components/ModalDialog";
 import { SegmentedControl } from "@/components/SegmentedControl";
@@ -63,7 +64,7 @@ export function SettingsClient({
   const themeId = useId();
   const newMemberId = useId();
 
-  const lang = settings.language;
+  const lang = useAppLanguage(settings.language);
   const t = getDictionary(lang);
   const st = t.settings;
 
@@ -92,8 +93,21 @@ export function SettingsClient({
 
   const handleAddMember = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newMemberName.trim()) return;
     const nameToAdd = newMemberName.trim();
+    if (!nameToAdd) return;
+    const isDuplicate = members.some(
+      (m) => m.name.trim().toLowerCase() === nameToAdd.toLowerCase()
+    );
+    if (isDuplicate) {
+      showToast({
+        tone: "error",
+        message:
+          lang === "th"
+            ? `มีสมาชิกชื่อ "${nameToAdd}" อยู่แล้ว`
+            : `Member "${nameToAdd}" already exists.`,
+      });
+      return;
+    }
     startTransition(async () => {
       try {
         await createMemberAction({
@@ -326,6 +340,7 @@ export function SettingsClient({
             <input
               id={newMemberId}
               type="text"
+              maxLength={40}
               value={newMemberName}
               onChange={(e) => setNewMemberName(e.target.value)}
               placeholder={st.addMemberPlaceholder}
@@ -350,7 +365,7 @@ export function SettingsClient({
                     aria-pressed={newMemberColor === c.key}
                     onClick={() => setNewMemberColor(c.key)}
                     aria-label={colorLabel}
-                    className="swatch-btn flex h-10 w-10 md:h-9 md:w-9 items-center justify-center rounded-full border cursor-pointer"
+                    className="swatch-btn flex h-11 w-11 md:h-9 md:w-9 items-center justify-center rounded-full border cursor-pointer"
                     style={{
                       borderColor:
                         newMemberColor === c.key
@@ -430,7 +445,7 @@ export function SettingsClient({
               <a
                 href="/api/backup"
                 download
-                className="btn-secondary !min-h-9 !text-xs no-underline"
+                className="btn-secondary min-h-11 md:min-h-9 !text-xs no-underline"
               >
                 <Download className="h-3.5 w-3.5" aria-hidden="true" />
                 {st.downloadCurrentFirst}
@@ -446,12 +461,12 @@ export function SettingsClient({
                 }
                 disabled={isPending}
                 onConfirm={handleConfirmImport}
-                className="!min-h-9 !text-xs !px-3.5"
+                className="min-h-11 md:min-h-9 !text-xs !px-3.5"
               />
               <button
                 type="button"
                 onClick={() => setBackupPreview(null)}
-                className="btn-secondary !min-h-9 !text-xs"
+                className="btn-secondary min-h-11 md:min-h-9 !text-xs"
               >
                 {t.common.cancel}
               </button>

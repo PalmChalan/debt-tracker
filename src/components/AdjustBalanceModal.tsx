@@ -4,6 +4,7 @@ import { useEffect, useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle } from "lucide-react";
 import type { DebtRow, Language } from "@/db/schema";
+import { CurrencyInput } from "@/components/CurrencyInput";
 import { ModalDialog } from "@/components/ModalDialog";
 import { useToast } from "@/components/ToastProvider";
 import { addBalanceAdjustmentAction } from "@/lib/actions/debts";
@@ -36,6 +37,10 @@ export function AdjustBalanceModal({
   const [date, setDate] = useState(getTodayIso());
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<{
+    amount?: string;
+    reason?: string;
+  }>({});
   const [isDirty, setIsDirty] = useState(false);
 
   const formId = useId();
@@ -54,6 +59,7 @@ export function AdjustBalanceModal({
     setDate(getTodayIso());
     setReason("");
     setError(null);
+    setFieldErrors({});
     setIsDirty(false);
   }, [open]);
 
@@ -64,18 +70,22 @@ export function AdjustBalanceModal({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    const nextErrors: { amount?: string; reason?: string } = {};
     if (absMinor <= 0) {
-      setError(
+      nextErrors.amount =
         language === "th"
           ? "กรุณาระบุจำนวนเงินมากกว่า 0"
-          : "Please enter an amount greater than 0."
-      );
-      return;
+          : "Please enter an amount greater than 0.";
     }
     if (!reason.trim()) {
-      setError(
-        language === "th" ? "กรุณาระบุเหตุผล" : "Please enter a reason."
-      );
+      nextErrors.reason =
+        language === "th" ? "กรุณาระบุเหตุผล" : "Please enter a reason.";
+    }
+    setFieldErrors(nextErrors);
+    if (nextErrors.amount || nextErrors.reason) {
+      document
+        .getElementById(nextErrors.amount ? amountId : reasonId)
+        ?.focus();
       return;
     }
 
@@ -165,7 +175,10 @@ export function AdjustBalanceModal({
             <button
               type="button"
               aria-pressed={direction === "increase"}
-              onClick={() => setDirection("increase")}
+              onClick={() => {
+                setDirection("increase");
+                setIsDirty(true);
+              }}
               className="pressable rounded-xl border px-3.5 py-2.5 text-left text-sm font-semibold cursor-pointer"
               style={{
                 borderColor:
@@ -187,7 +200,10 @@ export function AdjustBalanceModal({
             <button
               type="button"
               aria-pressed={direction === "decrease"}
-              onClick={() => setDirection("decrease")}
+              onClick={() => {
+                setDirection("decrease");
+                setIsDirty(true);
+              }}
               className="pressable rounded-xl border px-3.5 py-2.5 text-left text-sm font-semibold cursor-pointer"
               style={{
                 borderColor:
@@ -214,18 +230,33 @@ export function AdjustBalanceModal({
             <label htmlFor={amountId} className="mb-1.5 block text-sm font-medium">
               {am.amountLabel} ({currency.symbol}) *
             </label>
-            <input
+            <CurrencyInput
               id={amountId}
               data-autofocus
-              type="number"
-              step="0.01"
-              min="0"
               required
+              aria-invalid={Boolean(fieldErrors.amount)}
+              aria-describedby={
+                fieldErrors.amount ? `${amountId}-err` : undefined
+              }
               value={amount}
-              onChange={(e) => setAmount(e.target.value)}
+              onValueChange={(val) => {
+                setAmount(val);
+                setIsDirty(true);
+                if (fieldErrors.amount) {
+                  setFieldErrors((p) => ({ ...p, amount: undefined }));
+                }
+              }}
               placeholder="0.00"
-              className="input-field tabular-nums"
             />
+            {fieldErrors.amount && (
+              <p
+                id={`${amountId}-err`}
+                className="mt-1 text-xs"
+                style={{ color: "var(--danger)" }}
+              >
+                {fieldErrors.amount}
+              </p>
+            )}
           </div>
           <div>
             <label htmlFor={dateId} className="mb-1.5 block text-sm font-medium">
@@ -250,11 +281,29 @@ export function AdjustBalanceModal({
             id={reasonId}
             type="text"
             required
+            aria-invalid={Boolean(fieldErrors.reason)}
+            aria-describedby={
+              fieldErrors.reason ? `${reasonId}-err` : undefined
+            }
             value={reason}
-            onChange={(e) => setReason(e.target.value)}
+            onChange={(e) => {
+              setReason(e.target.value);
+              if (fieldErrors.reason) {
+                setFieldErrors((p) => ({ ...p, reason: undefined }));
+              }
+            }}
             placeholder={am.reasonPlaceholder}
             className="input-field"
           />
+          {fieldErrors.reason && (
+            <p
+              id={`${reasonId}-err`}
+              className="mt-1 text-xs"
+              style={{ color: "var(--danger)" }}
+            >
+              {fieldErrors.reason}
+            </p>
+          )}
         </div>
 
         <div className="surface-subtle flex items-center justify-between px-4 py-3">

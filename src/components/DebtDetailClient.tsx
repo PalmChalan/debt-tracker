@@ -31,7 +31,9 @@ import type {
 import { ActionMenu } from "@/components/ActionMenu";
 import { AdjustBalanceModal } from "@/components/AdjustBalanceModal";
 import { CollapsiblePanel } from "@/components/CollapsiblePanel";
+import { CurrencyInput } from "@/components/CurrencyInput";
 import { DebtFormModal } from "@/components/DebtFormModal";
+import { useAppLanguage } from "@/components/LanguageContext";
 import { LogPaymentModal } from "@/components/LogPaymentModal";
 import { MemberBadge } from "@/components/MemberBadge";
 import { ConfirmDialog } from "@/components/ModalDialog";
@@ -118,7 +120,7 @@ export function DebtDetailClient({
   const adjustmentsTabId = useId();
   const schedulePanelId = useId();
 
-  const lang = settings.language;
+  const lang = useAppLanguage(settings.language);
   const currency = settings.currencyCode;
   const currencyCfg = getCurrencyConfig(currency);
   const t = getDictionary(lang);
@@ -597,15 +599,12 @@ export function DebtDetailClient({
                   >
                     {dd.oneTimeExtraLabel} ({currencyCfg.symbol})
                   </label>
-                  <input
+                  <CurrencyInput
                     id={oneTimeId}
-                    type="number"
-                    step="100"
-                    min="0"
                     value={oneTimeExtraInput}
-                    onChange={(e) => setOneTimeExtraInput(e.target.value)}
+                    onValueChange={setOneTimeExtraInput}
                     placeholder="0"
-                    className="input-field tabular-nums font-semibold"
+                    className="font-semibold"
                   />
                   <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                     {oneTimePresets.map((preset) => (
@@ -613,7 +612,7 @@ export function DebtDetailClient({
                         key={preset}
                         type="button"
                         onClick={() => setOneTimeExtraInput(String(preset))}
-                        className="pressable min-h-9 rounded-full border px-3 py-1 text-xs font-semibold tabular-nums hover:bg-[var(--bg-subtle)] cursor-pointer"
+                        className="pressable min-h-11 md:min-h-9 rounded-full border px-3 py-1 text-xs font-semibold tabular-nums hover:bg-[var(--bg-subtle)] cursor-pointer"
                         style={{
                           borderColor: "var(--border-strong)",
                           color: "var(--text-secondary)",
@@ -633,15 +632,12 @@ export function DebtDetailClient({
                   >
                     {dd.recurringExtraLabel} ({currencyCfg.symbol})
                   </label>
-                  <input
+                  <CurrencyInput
                     id={recurringId}
-                    type="number"
-                    step="100"
-                    min="0"
                     value={recurringExtraInput}
-                    onChange={(e) => setRecurringExtraInput(e.target.value)}
+                    onValueChange={setRecurringExtraInput}
                     placeholder="0"
-                    className="input-field tabular-nums font-semibold"
+                    className="font-semibold"
                   />
                   <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                     {recurringPresets.map((preset) => (
@@ -649,7 +645,7 @@ export function DebtDetailClient({
                         key={preset}
                         type="button"
                         onClick={() => setRecurringExtraInput(String(preset))}
-                        className="pressable min-h-9 rounded-full border px-3 py-1 text-xs font-semibold tabular-nums hover:bg-[var(--bg-subtle)] cursor-pointer"
+                        className="pressable min-h-11 md:min-h-9 rounded-full border px-3 py-1 text-xs font-semibold tabular-nums hover:bg-[var(--bg-subtle)] cursor-pointer"
                         style={{
                           borderColor: "var(--border-strong)",
                           color: "var(--text-secondary)",
@@ -870,34 +866,36 @@ export function DebtDetailClient({
             {dd.scheduleTitle}
           </h2>
 
-          <SegmentedControl
-            role="tablist"
-            ariaLabel={dd.scheduleTitle}
-            size="sm"
-            value={scheduleTab}
-            onChange={setScheduleTab}
-            className="self-start"
-            options={[
-              {
-                value: "projected",
-                id: projectedTabId,
-                ariaControls: schedulePanelId,
-                label: `${dd.projectedTab} (${activeRows.length})`,
-              },
-              {
-                value: "history",
-                id: historyTabId,
-                ariaControls: schedulePanelId,
-                label: `${dd.historyTab} (${payments.length})`,
-              },
-              {
-                value: "adjustments",
-                id: adjustmentsTabId,
-                ariaControls: schedulePanelId,
-                label: `${dd.adjustmentsTab} (${adjustments.length})`,
-              },
-            ]}
-          />
+          <div className="max-w-full overflow-x-auto pb-1 -mb-1">
+            <SegmentedControl
+              role="tablist"
+              ariaLabel={dd.scheduleTitle}
+              size="sm"
+              value={scheduleTab}
+              onChange={setScheduleTab}
+              className="self-start"
+              options={[
+                {
+                  value: "projected",
+                  id: projectedTabId,
+                  ariaControls: schedulePanelId,
+                  label: `${dd.projectedTab} (${activeRows.length})`,
+                },
+                {
+                  value: "history",
+                  id: historyTabId,
+                  ariaControls: schedulePanelId,
+                  label: `${dd.historyTab} (${payments.length})`,
+                },
+                {
+                  value: "adjustments",
+                  id: adjustmentsTabId,
+                  ariaControls: schedulePanelId,
+                  label: `${dd.adjustmentsTab} (${adjustments.length})`,
+                },
+              ]}
+            />
+          </div>
         </div>
 
         <div

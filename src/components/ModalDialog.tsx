@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { HoldConfirmButton } from "@/components/HoldConfirmButton";
 
@@ -43,10 +44,19 @@ export function ModalDialog({
 }: ModalDialogProps) {
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement | null>(null);
+  const keepEditingBtnRef = useRef<HTMLButtonElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const [confirmingDiscard, setConfirmingDiscard] = useState(false);
   const [mounted, setMounted] = useState(open);
   const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    if (confirmingDiscard) {
+      window.requestAnimationFrame(() => {
+        keepEditingBtnRef.current?.focus();
+      });
+    }
+  }, [confirmingDiscard]);
 
   useEffect(() => {
     if (open) {
@@ -84,7 +94,7 @@ export function ModalDialog({
   requestCloseRef.current = requestClose;
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || !mounted) return;
     previousFocusRef.current = document.activeElement as HTMLElement | null;
 
     const raf = window.requestAnimationFrame(() => {
@@ -151,16 +161,16 @@ export function ModalDialog({
       document.body.style.overflow = prevOverflow;
       previousFocusRef.current?.focus();
     };
-  }, [open]);
+  }, [open, mounted]);
 
-  if (!mounted) return null;
+  if (!mounted || typeof document === "undefined") return null;
 
   const state = visible ? "open" : "closed";
 
-  return (
+  return createPortal(
     <div
       data-state={state}
-      className="modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-[#040711]/70 p-3 sm:p-4 backdrop-blur-md"
+      className="modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-[#040711]/75 p-3 sm:p-4 backdrop-blur-sm"
       style={{ pointerEvents: open ? "auto" : "none" }}
       onMouseDown={(e) => {
         if (e.target === e.currentTarget && open) requestClose();
@@ -182,7 +192,10 @@ export function ModalDialog({
       >
         <div
           className="flex items-start justify-between gap-4 border-b px-5 py-4 sm:px-6"
-          style={{ borderColor: "var(--border-hairline)" }}
+          style={{
+            borderColor: "var(--border-hairline)",
+            backgroundColor: "var(--bg-surface)",
+          }}
         >
           <div className="min-w-0">
             <h2
@@ -201,7 +214,7 @@ export function ModalDialog({
             type="button"
             onClick={requestClose}
             aria-label={closeLabel}
-            className="pressable inline-flex h-10 w-10 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
+            className="pressable inline-flex h-11 w-11 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -225,9 +238,10 @@ export function ModalDialog({
             </div>
             <div className="flex items-center gap-2">
               <button
+                ref={keepEditingBtnRef}
                 type="button"
                 onClick={() => setConfirmingDiscard(false)}
-                className="btn-secondary !min-h-8 !py-1.5 !text-xs"
+                className="btn-secondary !min-h-10 md:!min-h-8 !py-1.5 !text-xs"
               >
                 {discardPrompt.keepLabel}
               </button>
@@ -237,7 +251,7 @@ export function ModalDialog({
                   setConfirmingDiscard(false);
                   onClose();
                 }}
-                className="btn-danger !min-h-8 !py-1.5 !text-xs"
+                className="btn-danger !min-h-10 md:!min-h-8 !py-1.5 !text-xs"
               >
                 {discardPrompt.discardLabel}
               </button>
@@ -245,7 +259,12 @@ export function ModalDialog({
           </div>
         )}
 
-        <div className="flex-1 overflow-y-auto px-5 py-5 sm:px-6">{children}</div>
+        <div
+          className="flex-1 overflow-y-auto px-5 py-5 sm:px-6"
+          style={{ backgroundColor: "var(--bg-surface)" }}
+        >
+          {children}
+        </div>
 
         {footer && (
           <div
@@ -259,7 +278,8 @@ export function ModalDialog({
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 
@@ -294,7 +314,11 @@ export function ConfirmDialog({
       onClose={onClose}
       title={title}
       maxWidthClass="max-w-md"
-      closeLabel={cancelLabel}
+      closeLabel={
+        typeof document !== "undefined" && document.documentElement.lang === "th"
+          ? "ปิด"
+          : "Close"
+      }
       footer={
         <div className="flex items-center justify-end gap-2">
           <button

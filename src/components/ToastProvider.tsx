@@ -177,10 +177,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  const dismissLabel =
-    typeof document !== "undefined" && document.documentElement.lang === "th"
-      ? "ปิดการแจ้งเตือน"
-      : "Dismiss notification";
+  const dismissLabel = "Dismiss notification";
 
   return (
     <ToastContext.Provider value={{ showToast }}>
@@ -188,7 +185,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       <div
         aria-live="polite"
         aria-atomic="false"
-        className="pointer-events-none fixed bottom-20 right-4 z-50 flex w-[calc(100vw-2rem)] max-w-sm flex-col gap-2.5 md:bottom-6 md:right-6"
+        className="pointer-events-none fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] right-4 z-50 flex w-[calc(100vw-2rem)] max-w-sm flex-col gap-2.5 lg:bottom-6 lg:right-6"
       >
         {toasts.map((toast) => {
           const isError = toast.tone === "error";
@@ -260,7 +257,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                 type="button"
                 onClick={() => dismiss(toast.id)}
                 aria-label={dismissLabel}
-                className="pressable inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] cursor-pointer"
+                className="pressable inline-flex h-11 w-11 md:h-8 md:w-8 shrink-0 items-center justify-center rounded-lg text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] cursor-pointer"
               >
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
               </button>

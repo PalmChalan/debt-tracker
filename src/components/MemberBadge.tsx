@@ -84,7 +84,9 @@ export function MemberBadge({
           className={cn("h-2 w-2 shrink-0 rounded-full", palette.dot)}
           aria-hidden="true"
         />
-        <span>{member?.name ?? fallbackLabel}</span>
+        <span className="max-w-[140px] truncate">
+          {member?.name ?? fallbackLabel}
+        </span>
       </span>
     );
   }

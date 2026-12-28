@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { MoreHorizontal } from "lucide-react";
 
 export interface ActionMenuItem {
@@ -20,21 +21,33 @@ export function ActionMenu({
   items: ActionMenuItem[];
 }) {
   const [open, setOpen] = useState(false);
-  const [openUp, setOpenUp] = useState(false);
+  const [pos, setPos] = useState<{
+    top: number;
+    left: number;
+    openUp: boolean;
+  } | null>(null);
   const menuId = useId();
-  const rootRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
+  const updatePosition = useCallback(() => {
+    const rect = triggerRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const menuWidth = 196;
+    const estimatedHeight = items.length * 42 + 24;
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const openUp = spaceBelow < estimatedHeight && rect.top > estimatedHeight;
+    const left = Math.max(
+      12,
+      Math.min(window.innerWidth - menuWidth - 12, rect.right - menuWidth)
+    );
+    const top = openUp ? rect.top - 8 : rect.bottom + 8;
+    setPos({ top, left, openUp });
+  }, [items.length]);
+
   useEffect(() => {
     if (!open) return;
-
-    const rect = triggerRef.current?.getBoundingClientRect();
-    if (rect) {
-      const estimatedHeight = items.length * 42 + 20;
-      const spaceBelow = window.innerHeight - rect.bottom;
-      setOpenUp(spaceBelow < estimatedHeight && rect.top > estimatedHeight);
-    }
+    updatePosition();
 
     const raf = window.requestAnimationFrame(() => {
       const firstItem = menuRef.current?.querySelector<HTMLButtonElement>(
@@ -44,7 +57,11 @@ export function ActionMenu({
     });
 
     const handlePointerDown = (e: MouseEvent) => {
-      if (!rootRef.current?.contains(e.target as Node)) {
+      const target = e.target as Node;
+      if (
+        !triggerRef.current?.contains(target) &&
+        !menuRef.current?.contains(target)
+      ) {
         setOpen(false);
       }
     };
@@ -83,17 +100,73 @@ export function ActionMenu({
       }
     };
 
+    window.addEventListener("scroll", updatePosition, true);
+    window.addEventListener("resize", updatePosition);
     document.addEventListener("mousedown", handlePointerDown);
     document.addEventListener("keydown", handleKeyDown);
     return () => {
       window.cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", updatePosition, true);
+      window.removeEventListener("resize", updatePosition);
       document.removeEventListener("mousedown", handlePointerDown);
       document.removeEventListener("keydown", handleKeyDown);
     };
-  }, [open, items.length]);
+  }, [open, updatePosition]);
+
+  const popover =
+    typeof document !== "undefined" && open && pos
+      ? createPortal(
+          <div
+            id={menuId}
+            ref={menuRef}
+            role="menu"
+            aria-label={label}
+            data-state="open"
+            className="popover-menu fixed z-[60] w-49 rounded-xl border p-1.5"
+            style={{
+              top: pos.openUp ? undefined : `${pos.top}px`,
+              bottom: pos.openUp ? `${window.innerHeight - pos.top}px` : undefined,
+              left: `${pos.left}px`,
+              transformOrigin: pos.openUp ? "bottom right" : "top right",
+              backgroundColor: "var(--bg-elevated)",
+              borderColor: "var(--border-strong)",
+              boxShadow: "var(--shadow-popover)",
+            }}
+          >
+            {items.map((item) => (
+              <div key={item.id}>
+                {item.dividerBefore && (
+                  <div
+                    className="my-1 border-t"
+                    style={{ borderColor: "var(--border-hairline)" }}
+                  />
+                )}
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setOpen(false);
+                    item.onSelect();
+                  }}
+                  className="pressable flex min-h-10 md:min-h-9 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium hover:bg-[var(--bg-subtle)] focus:bg-[var(--bg-subtle)] focus:outline-none cursor-pointer"
+                  style={
+                    item.tone === "danger"
+                      ? { color: "var(--danger)" }
+                      : undefined
+                  }
+                >
+                  {item.icon}
+                  <span>{item.label}</span>
+                </button>
+              </div>
+            ))}
+          </div>,
+          document.body
+        )
+      : null;
 
   return (
-    <div ref={rootRef} className="relative">
+    <div className="relative">
       <button
         ref={triggerRef}
         type="button"
@@ -101,58 +174,12 @@ export function ActionMenu({
         aria-label={label}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-controls={menuId}
-        className="btn-secondary !min-h-10 !min-w-10 md:!min-h-9 md:!min-w-9 !px-2.5 !py-1.5"
+        aria-controls={open ? menuId : undefined}
+        className="btn-secondary !min-h-11 !min-w-11 md:!min-h-9 md:!min-w-9 !px-2.5 !py-1.5"
       >
         <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
       </button>
-
-      <div
-        id={menuId}
-        ref={menuRef}
-        role="menu"
-        aria-label={label}
-        aria-hidden={!open}
-        data-state={open ? "open" : "closed"}
-        className={`popover-menu absolute right-0 z-40 w-48 rounded-xl border p-1.5 ${
-          openUp ? "bottom-full mb-2" : "top-full mt-2"
-        }`}
-        style={{
-          transformOrigin: openUp ? "bottom right" : "top right",
-          backgroundColor: "var(--bg-elevated)",
-          borderColor: "var(--border-strong)",
-          boxShadow: "var(--shadow-popover)",
-        }}
-      >
-        {items.map((item) => (
-          <div key={item.id}>
-            {item.dividerBefore && (
-              <div
-                className="my-1 border-t"
-                style={{ borderColor: "var(--border-hairline)" }}
-              />
-            )}
-            <button
-              type="button"
-              role="menuitem"
-              tabIndex={open ? 0 : -1}
-              onClick={() => {
-                setOpen(false);
-                item.onSelect();
-              }}
-              className="pressable flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium hover:bg-[var(--bg-subtle)] focus:bg-[var(--bg-subtle)] focus:outline-none cursor-pointer"
-              style={
-                item.tone === "danger"
-                  ? { color: "var(--danger)" }
-                  : undefined
-              }
-            >
-              {item.icon}
-              <span>{item.label}</span>
-            </button>
-          </div>
-        ))}
-      </div>
+      {popover}
     </div>
   );
 }
