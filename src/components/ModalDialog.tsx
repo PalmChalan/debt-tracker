@@ -2,13 +2,22 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import {
+  AnimatePresence,
+  animate,
+  motion,
+  useDragControls,
+  useMotionValue,
+  useReducedMotion,
+  useTransform,
+  type PanInfo,
+} from "motion/react";
 import { X } from "lucide-react";
 import { HoldConfirmButton } from "@/components/HoldConfirmButton";
+import { EASE_DRAWER, EASE_OUT } from "@/components/MotionPrimitives";
 
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
-
-const EXIT_DURATION_MS = 210;
 
 export interface DiscardPromptCopy {
   title: string;
@@ -43,12 +52,35 @@ export function ModalDialog({
   children,
 }: ModalDialogProps) {
   const titleId = useId();
+  const prefersReducedMotion = useReducedMotion();
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const keepEditingBtnRef = useRef<HTMLButtonElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
+  const lastDragRef = useRef({ t: 0, velocity: 0 });
   const [confirmingDiscard, setConfirmingDiscard] = useState(false);
-  const [mounted, setMounted] = useState(open);
-  const [visible, setVisible] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
+  const [clientReady, setClientReady] = useState(false);
+
+  const dragControls = useDragControls();
+  const sheetY = useMotionValue(0);
+  const dragScrimOpacity = useTransform(sheetY, [0, 320], [1, 0]);
+
+  useEffect(() => {
+    setClientReady(true);
+    const mq = window.matchMedia("(max-width: 639px)");
+    const sync = () => setIsMobile(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+
+  useEffect(() => {
+    if (open) {
+      sheetY.set(0);
+    } else {
+      setConfirmingDiscard(false);
+    }
+  }, [open, sheetY]);
 
   useEffect(() => {
     if (confirmingDiscard) {
@@ -57,29 +89,6 @@ export function ModalDialog({
       });
     }
   }, [confirmingDiscard]);
-
-  useEffect(() => {
-    if (open) {
-      setMounted(true);
-      let raf2 = 0;
-      const raf1 = window.requestAnimationFrame(() => {
-        raf2 = window.requestAnimationFrame(() => {
-          setVisible(true);
-        });
-      });
-      return () => {
-        window.cancelAnimationFrame(raf1);
-        window.cancelAnimationFrame(raf2);
-      };
-    } else {
-      setVisible(false);
-      setConfirmingDiscard(false);
-      const timer = window.setTimeout(() => {
-        setMounted(false);
-      }, EXIT_DURATION_MS);
-      return () => window.clearTimeout(timer);
-    }
-  }, [open]);
 
   const requestClose = useCallback(() => {
     if (isDirty && discardPrompt && !confirmingDiscard) {
@@ -94,18 +103,20 @@ export function ModalDialog({
   requestCloseRef.current = requestClose;
 
   useEffect(() => {
-    if (!open || !mounted) return;
+    if (!open) return;
     previousFocusRef.current = document.activeElement as HTMLElement | null;
 
     const raf = window.requestAnimationFrame(() => {
       const container = dialogRef.current;
       if (!container) return;
-      const autoFocusEl = container.querySelector<HTMLElement>("[data-autofocus]");
+      const autoFocusEl =
+        container.querySelector<HTMLElement>("[data-autofocus]");
       if (autoFocusEl) {
         autoFocusEl.focus();
         return;
       }
-      const focusables = container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR);
+      const focusables =
+        container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR);
       if (focusables.length > 0) {
         focusables[0].focus();
       } else {
@@ -161,124 +172,291 @@ export function ModalDialog({
       document.body.style.overflow = prevOverflow;
       previousFocusRef.current?.focus();
     };
-  }, [open, mounted]);
+  }, [open]);
 
-  if (!mounted || typeof document === "undefined") return null;
+  const handleSheetDragStart = () => {
+    lastDragRef.current = { t: performance.now(), velocity: 0 };
+  };
 
-  const state = visible ? "open" : "closed";
+  const handleSheetDrag = (
+    _e: MouseEvent | TouchEvent | PointerEvent,
+    info: PanInfo
+  ) => {
+    if (!info.delta.y) return;
+    const now = performance.now();
+    const dt = Math.max(now - lastDragRef.current.t, 8);
+    lastDragRef.current = {
+      velocity: (info.delta.y / dt) * 1000,
+      t: now,
+    };
+  };
+
+  const handleSheetDragEnd = (
+    e: MouseEvent | TouchEvent | PointerEvent,
+    info: PanInfo
+  ) => {
+    const cancelled = e.type === "pointercancel";
+    const rested = performance.now() - lastDragRef.current.t > 50;
+    const velocity = cancelled || rested ? 0 : lastDragRef.current.velocity;
+    const flickedBack = velocity < -200;
+    const passedThreshold =
+      !cancelled && !flickedBack && (info.offset.y > 110 || velocity > 480);
+
+    if (passedThreshold) {
+      if (isDirty && discardPrompt && !confirmingDiscard) {
+        setConfirmingDiscard(true);
+        animate(
+          sheetY,
+          0,
+          prefersReducedMotion
+            ? { duration: 0.14, ease: EASE_OUT }
+            : { type: "spring", duration: 0.42, bounce: 0.18, velocity }
+        );
+      } else {
+        setConfirmingDiscard(false);
+        onClose();
+      }
+    } else {
+      animate(
+        sheetY,
+        0,
+        prefersReducedMotion
+          ? { duration: 0.14, ease: EASE_OUT }
+          : { type: "spring", duration: 0.44, bounce: 0.18, velocity }
+      );
+    }
+  };
+
+  if (!clientReady || typeof document === "undefined") return null;
+
+  const useSheet = isMobile;
 
   return createPortal(
-    <div
-      data-state={state}
-      className="modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-[#040711]/75 p-3 sm:p-4 backdrop-blur-sm"
-      style={{ pointerEvents: open ? "auto" : "none" }}
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget && open) requestClose();
-      }}
-    >
-      <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        tabIndex={-1}
-        data-state={state}
-        className={`modal-panel flex max-h-[92vh] w-full ${maxWidthClass} flex-col overflow-hidden rounded-2xl border`}
-        style={{
-          backgroundColor: "var(--bg-surface)",
-          borderColor: "var(--border-strong)",
-          boxShadow: "var(--shadow-popover)",
-        }}
-      >
-        <div
-          className="flex items-start justify-between gap-4 border-b px-5 py-4 sm:px-6"
-          style={{
-            borderColor: "var(--border-hairline)",
-            backgroundColor: "var(--bg-surface)",
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          key="modal-backdrop"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0, transition: { duration: 0.14, ease: EASE_OUT } }}
+          transition={{ duration: 0.18, ease: EASE_OUT }}
+          className={
+            useSheet
+              ? "fixed inset-0 z-50 flex items-end justify-center p-0"
+              : "fixed inset-0 z-50 flex items-center justify-center p-4"
+          }
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) requestClose();
           }}
         >
-          <div className="min-w-0">
-            <h2
-              id={titleId}
-              className="font-display text-lg sm:text-xl font-bold tracking-tight"
+          {/* Scrim linked 1:1 with mobile sheet drag progress */}
+          <motion.div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-[#040711]/75 backdrop-blur-sm"
+            style={useSheet ? { opacity: dragScrimOpacity } : undefined}
+          />
+
+          <motion.div
+            ref={dialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={titleId}
+            tabIndex={-1}
+            drag={useSheet ? "y" : false}
+            dragControls={useSheet ? dragControls : undefined}
+            dragListener={false}
+            dragConstraints={useSheet ? { top: 0 } : undefined}
+            dragElastic={useSheet ? { top: 0.08, bottom: 0.4 } : undefined}
+            dragMomentum={false}
+            onDragStart={useSheet ? handleSheetDragStart : undefined}
+            onDrag={useSheet ? handleSheetDrag : undefined}
+            onDragEnd={useSheet ? handleSheetDragEnd : undefined}
+            initial={
+              prefersReducedMotion
+                ? { opacity: 0 }
+                : useSheet
+                  ? { y: "100%" }
+                  : { opacity: 0, scale: 0.97 }
+            }
+            animate={
+              prefersReducedMotion
+                ? { opacity: 1 }
+                : useSheet
+                  ? { y: 0 }
+                  : { opacity: 1, scale: 1 }
+            }
+            exit={
+              prefersReducedMotion
+                ? { opacity: 0, transition: { duration: 0.14 } }
+                : useSheet
+                  ? {
+                      y: "100%",
+                      transition: { duration: 0.24, ease: EASE_DRAWER },
+                    }
+                  : {
+                      opacity: 0,
+                      scale: 0.97,
+                      transition: { duration: 0.14, ease: EASE_OUT },
+                    }
+            }
+            transition={
+              prefersReducedMotion
+                ? { duration: 0.16 }
+                : useSheet
+                  ? { duration: 0.36, ease: EASE_DRAWER }
+                  : { duration: 0.18, ease: EASE_OUT }
+            }
+            className={
+              useSheet
+                ? `relative z-10 flex max-h-[92dvh] w-full ${maxWidthClass} flex-col overflow-hidden rounded-t-2xl border-t border-x`
+                : `relative z-10 flex max-h-[92vh] w-full ${maxWidthClass} flex-col overflow-hidden rounded-2xl border`
+            }
+            style={{
+              y: useSheet ? sheetY : undefined,
+              transformOrigin: "center",
+              backgroundColor: "var(--bg-surface)",
+              borderColor: "var(--border-strong)",
+              boxShadow: "var(--shadow-popover)",
+            }}
+          >
+            {/* Mobile Sheet Grabber + Header (drag handle region; inner scroll unaffected) */}
+            <div
+              onPointerDown={
+                useSheet
+                  ? (e) => {
+                      dragControls.start(e);
+                    }
+                  : undefined
+              }
+              className={
+                useSheet
+                  ? "touch-none select-none border-b px-5 pt-2.5 pb-4"
+                  : "border-b px-6 py-4"
+              }
+              style={{
+                borderColor: "var(--border-hairline)",
+                backgroundColor: "var(--bg-surface)",
+              }}
             >
-              {title}
-            </h2>
-            {subtitle && (
-              <div className="mt-1 text-xs text-[var(--text-secondary)]">
-                {subtitle}
+              {useSheet && (
+                <div
+                  aria-hidden="true"
+                  className="mx-auto mb-3 h-1 w-10 rounded-full"
+                  style={{ backgroundColor: "var(--border-strong)" }}
+                />
+              )}
+              <div className="flex items-start justify-between gap-4">
+                <div className="min-w-0">
+                  <h2
+                    id={titleId}
+                    className="font-display text-lg sm:text-xl font-bold tracking-tight"
+                  >
+                    {title}
+                  </h2>
+                  {subtitle && (
+                    <div className="mt-1 text-xs text-[var(--text-secondary)]">
+                      {subtitle}
+                    </div>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={requestClose}
+                  aria-label={closeLabel}
+                  className="pressable inline-flex h-11 w-11 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+
+            <AnimatePresence initial={false}>
+              {confirmingDiscard && discardPrompt && (
+                <motion.div
+                  key="discard-banner"
+                  role="alert"
+                  initial={
+                    prefersReducedMotion
+                      ? { opacity: 0 }
+                      : { opacity: 0, height: 0 }
+                  }
+                  animate={
+                    prefersReducedMotion
+                      ? { opacity: 1 }
+                      : { opacity: 1, height: "auto" }
+                  }
+                  exit={
+                    prefersReducedMotion
+                      ? { opacity: 0 }
+                      : { opacity: 0, height: 0 }
+                  }
+                  transition={{ duration: 0.18, ease: EASE_OUT }}
+                  className="overflow-hidden border-b"
+                  style={{
+                    backgroundColor: "var(--warn-soft)",
+                    borderColor: "var(--border-hairline)",
+                    color: "var(--warn)",
+                  }}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-xs sm:px-6">
+                    <div className="min-w-0">
+                      <div className="font-semibold">{discardPrompt.title}</div>
+                      <div className="mt-0.5 text-[var(--text-secondary)]">
+                        {discardPrompt.body}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        ref={keepEditingBtnRef}
+                        type="button"
+                        onClick={() => setConfirmingDiscard(false)}
+                        className="btn-secondary !min-h-10 md:!min-h-8 !py-1.5 !text-xs"
+                      >
+                        {discardPrompt.keepLabel}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setConfirmingDiscard(false);
+                          onClose();
+                        }}
+                        className="btn-danger !min-h-10 md:!min-h-8 !py-1.5 !text-xs"
+                      >
+                        {discardPrompt.discardLabel}
+                      </button>
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            <div
+              className="flex-1 overflow-y-auto px-5 py-5 sm:px-6"
+              style={{ backgroundColor: "var(--bg-surface)" }}
+            >
+              {children}
+            </div>
+
+            {footer && (
+              <div
+                className={
+                  useSheet
+                    ? "border-t px-5 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))]"
+                    : "border-t px-6 py-4"
+                }
+                style={{
+                  borderColor: "var(--border-hairline)",
+                  backgroundColor: "var(--bg-elevated)",
+                }}
+              >
+                {footer}
               </div>
             )}
-          </div>
-          <button
-            type="button"
-            onClick={requestClose}
-            aria-label={closeLabel}
-            className="pressable inline-flex h-11 w-11 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
-          >
-            <X className="h-4 w-4" aria-hidden="true" />
-          </button>
-        </div>
-
-        {confirmingDiscard && discardPrompt && (
-          <div
-            role="alert"
-            className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3 text-xs sm:px-6"
-            style={{
-              backgroundColor: "var(--warn-soft)",
-              borderColor: "var(--border-hairline)",
-              color: "var(--warn)",
-            }}
-          >
-            <div className="min-w-0">
-              <div className="font-semibold">{discardPrompt.title}</div>
-              <div className="mt-0.5 text-[var(--text-secondary)]">
-                {discardPrompt.body}
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                ref={keepEditingBtnRef}
-                type="button"
-                onClick={() => setConfirmingDiscard(false)}
-                className="btn-secondary !min-h-10 md:!min-h-8 !py-1.5 !text-xs"
-              >
-                {discardPrompt.keepLabel}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setConfirmingDiscard(false);
-                  onClose();
-                }}
-                className="btn-danger !min-h-10 md:!min-h-8 !py-1.5 !text-xs"
-              >
-                {discardPrompt.discardLabel}
-              </button>
-            </div>
-          </div>
-        )}
-
-        <div
-          className="flex-1 overflow-y-auto px-5 py-5 sm:px-6"
-          style={{ backgroundColor: "var(--bg-surface)" }}
-        >
-          {children}
-        </div>
-
-        {footer && (
-          <div
-            className="border-t px-5 py-4 sm:px-6"
-            style={{
-              borderColor: "var(--border-hairline)",
-              backgroundColor: "var(--bg-elevated)",
-            }}
-          >
-            {footer}
-          </div>
-        )}
-      </div>
-    </div>,
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>,
     document.body
   );
 }

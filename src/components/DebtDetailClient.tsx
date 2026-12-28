@@ -3,13 +3,13 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useMemo, useState, useTransition } from "react";
+import { motion } from "motion/react";
 import {
   AlertTriangle,
   ArrowDownRight,
   ArrowLeft,
   Calculator,
   ChevronDown,
-  ChevronUp,
   CreditCard,
   Edit3,
   Flame,
@@ -37,6 +37,7 @@ import { useAppLanguage } from "@/components/LanguageContext";
 import { LogPaymentModal } from "@/components/LogPaymentModal";
 import { MemberBadge } from "@/components/MemberBadge";
 import { ConfirmDialog } from "@/components/ModalDialog";
+import { AnimatedMoney, EASE_OUT } from "@/components/MotionPrimitives";
 import { SegmentedControl } from "@/components/SegmentedControl";
 import { useToast } from "@/components/ToastProvider";
 import { DEBT_TYPE_VISUALS } from "@/components/debtVisuals";
@@ -108,6 +109,7 @@ export function DebtDetailClient({
 
   const [oneTimeExtraInput, setOneTimeExtraInput] = useState("");
   const [recurringExtraInput, setRecurringExtraInput] = useState("");
+  const [animateSimNumbers, setAnimateSimNumbers] = useState(false);
   const [showSimSchedule, setShowSimSchedule] = useState(false);
   const [scheduleTab, setScheduleTab] = useState<
     "projected" | "history" | "adjustments"
@@ -389,7 +391,7 @@ export function DebtDetailClient({
                 {dd.remainingBalance}
               </div>
               <div className="font-display mt-1.5 text-3xl sm:text-5xl font-extrabold tabular-nums">
-                {formatMoney(debt.currentBalance, currency)}
+                <AnimatedMoney value={debt.currentBalance} currency={currency} />
               </div>
               <div className="mt-1.5 text-xs text-[var(--text-muted)] tabular-nums">
                 {dd.originalBalance}:{" "}
@@ -558,6 +560,7 @@ export function DebtDetailClient({
                 <button
                   type="button"
                   onClick={() => {
+                    setAnimateSimNumbers(true);
                     setOneTimeExtraInput("");
                     setRecurringExtraInput("");
                     setShowSimSchedule(false);
@@ -574,17 +577,12 @@ export function DebtDetailClient({
                 onClick={() => setSimExpanded((v) => !v)}
                 className="btn-secondary !min-h-9 !px-3 !py-1.5 !text-xs"
               >
-                {simExpanded ? (
-                  <>
-                    <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
-                    {dd.collapseSimulator}
-                  </>
-                ) : (
-                  <>
-                    <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
-                    {dd.expandSimulator}
-                  </>
-                )}
+                <ChevronDown
+                  data-open={simExpanded ? "true" : "false"}
+                  className="chevron-rotate h-3.5 w-3.5"
+                  aria-hidden="true"
+                />
+                {simExpanded ? dd.collapseSimulator : dd.expandSimulator}
               </button>
             </div>
           </div>
@@ -602,7 +600,10 @@ export function DebtDetailClient({
                   <CurrencyInput
                     id={oneTimeId}
                     value={oneTimeExtraInput}
-                    onValueChange={setOneTimeExtraInput}
+                    onValueChange={(val) => {
+                      setAnimateSimNumbers(false);
+                      setOneTimeExtraInput(val);
+                    }}
                     placeholder="0"
                     className="font-semibold"
                   />
@@ -611,7 +612,10 @@ export function DebtDetailClient({
                       <button
                         key={preset}
                         type="button"
-                        onClick={() => setOneTimeExtraInput(String(preset))}
+                        onClick={() => {
+                          setAnimateSimNumbers(true);
+                          setOneTimeExtraInput(String(preset));
+                        }}
                         className="pressable min-h-11 md:min-h-9 rounded-full border px-3 py-1 text-xs font-semibold tabular-nums hover:bg-[var(--bg-subtle)] cursor-pointer"
                         style={{
                           borderColor: "var(--border-strong)",
@@ -635,7 +639,10 @@ export function DebtDetailClient({
                   <CurrencyInput
                     id={recurringId}
                     value={recurringExtraInput}
-                    onValueChange={setRecurringExtraInput}
+                    onValueChange={(val) => {
+                      setAnimateSimNumbers(false);
+                      setRecurringExtraInput(val);
+                    }}
                     placeholder="0"
                     className="font-semibold"
                   />
@@ -644,7 +651,10 @@ export function DebtDetailClient({
                       <button
                         key={preset}
                         type="button"
-                        onClick={() => setRecurringExtraInput(String(preset))}
+                        onClick={() => {
+                          setAnimateSimNumbers(true);
+                          setRecurringExtraInput(String(preset));
+                        }}
                         className="pressable min-h-11 md:min-h-9 rounded-full border px-3 py-1 text-xs font-semibold tabular-nums hover:bg-[var(--bg-subtle)] cursor-pointer"
                         style={{
                           borderColor: "var(--border-strong)",
@@ -678,7 +688,11 @@ export function DebtDetailClient({
                       {dd.balanceAfterExtra}
                     </div>
                     <div className="font-display mt-1 text-lg font-extrabold tabular-nums">
-                      {formatMoney(sim.balanceAfterImmediateExtra, currency)}
+                      <AnimatedMoney
+                        value={sim.balanceAfterImmediateExtra}
+                        currency={currency}
+                        animate={animateSimNumbers}
+                      />
                     </div>
                   </div>
                   {debt.debtType === "interest_only" ? (
@@ -691,7 +705,11 @@ export function DebtDetailClient({
                           className="font-display mt-1 text-lg font-extrabold tabular-nums"
                           style={{ color: "var(--mint-text)" }}
                         >
-                          {formatMoney(sim.monthlyInterestAfter, currency)}
+                          <AnimatedMoney
+                            value={sim.monthlyInterestAfter}
+                            currency={currency}
+                            animate={animateSimNumbers}
+                          />
                           {t.common.perMonth}
                         </div>
                         {sim.monthlyInterestSaved > 0 && (
@@ -747,7 +765,11 @@ export function DebtDetailClient({
                           className="font-display mt-1 text-lg font-extrabold tabular-nums"
                           style={{ color: "var(--mint-text)" }}
                         >
-                          {formatMoney(sim.interestSaved, currency)}
+                          <AnimatedMoney
+                            value={sim.interestSaved}
+                            currency={currency}
+                            animate={animateSimNumbers}
+                          />
                         </div>
                       </div>
                       <div>
@@ -898,7 +920,8 @@ export function DebtDetailClient({
           </div>
         </div>
 
-        <div
+        <motion.div
+          key={scheduleTab}
           id={schedulePanelId}
           role="tabpanel"
           aria-labelledby={
@@ -908,6 +931,9 @@ export function DebtDetailClient({
                 ? historyTabId
                 : adjustmentsTabId
           }
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.15, ease: EASE_OUT }}
         >
           {/* Tab 1: Projected Installments */}
           {scheduleTab === "projected" && (
@@ -1474,7 +1500,7 @@ export function DebtDetailClient({
               )}
             </div>
           )}
-        </div>
+        </motion.div>
       </section>
 
       <ConfirmDialog

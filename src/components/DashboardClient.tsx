@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useRef, useState, useTransition } from "react";
+import { motion } from "motion/react";
 import {
   AlertTriangle,
   ArrowRight,
@@ -38,6 +39,13 @@ import { DebtFormModal } from "@/components/DebtFormModal";
 import { useAppLanguage } from "@/components/LanguageContext";
 import { LogPaymentModal } from "@/components/LogPaymentModal";
 import { MemberBadge } from "@/components/MemberBadge";
+import {
+  AnimatedMoney,
+  AnimatedPercent,
+  FreedomProgressRing,
+  SPRING_INDICATOR,
+  SPRING_LIST,
+} from "@/components/MotionPrimitives";
 import { useToast } from "@/components/ToastProvider";
 import { DEBT_TYPE_VISUALS } from "@/components/debtVisuals";
 import { deletePaymentAction, logPaymentAction } from "@/lib/actions/debts";
@@ -91,6 +99,9 @@ export function DashboardClient({
   const { showToast } = useToast();
   const [isPending, startTransition] = useTransition();
   const [quickPayingId, setQuickPayingId] = useState<string | null>(null);
+  const [justPaidDebtId, setJustPaidDebtId] = useState<string | null>(null);
+  const [celebratingRing, setCelebratingRing] = useState(false);
+  const celebrateTimerRef = useRef<number | null>(null);
   const [selectedMemberId, setSelectedMemberId] = useState<string>("all");
   const [addOpen, setAddOpen] = useState(false);
   const [payModal, setPayModal] = useState<{
@@ -283,6 +294,9 @@ export function DashboardClient({
 
   const handleQuickPayMinimum = (debt: DebtRow, minPay: number) => {
     setQuickPayingId(debt.id);
+    const willCompleteMonth =
+      ledgerRows.length > 0 && paidCountThisMonth + 1 >= ledgerRows.length;
+
     startTransition(async () => {
       try {
         const res = await logPaymentAction({
@@ -293,8 +307,26 @@ export function DashboardClient({
           totalPaid: minPay,
           note: null,
         });
+        const shouldCelebrate = Boolean(res.paidOff || willCompleteMonth);
+        setJustPaidDebtId(debt.id);
+        window.setTimeout(() => {
+          setJustPaidDebtId((prev) => (prev === debt.id ? null : prev));
+        }, 850);
+
+        if (shouldCelebrate) {
+          setCelebratingRing(true);
+          if (celebrateTimerRef.current !== null) {
+            window.clearTimeout(celebrateTimerRef.current);
+          }
+          celebrateTimerRef.current = window.setTimeout(() => {
+            setCelebratingRing(false);
+            celebrateTimerRef.current = null;
+          }, 900);
+        }
+
         showToast({
           tone: "success",
+          celebrate: shouldCelebrate,
           message:
             lang === "th"
               ? `บันทึกจ่ายขั้นต่ำ ${formatMoney(minPay, currency)} — ${debt.name}`
@@ -303,7 +335,11 @@ export function DashboardClient({
             ? lang === "th"
               ? `ปิดหนี้ "${debt.name}" เป็น 0 เรียบร้อยแล้ว!`
               : `"${debt.name}" is now cleared to 0!`
-            : `${t.debts.remaining}: ${formatMoney(res.balanceAfter, currency)}`,
+            : willCompleteMonth
+              ? lang === "th"
+                ? "ชำระครบทุกรายการประจำเดือนนี้แล้ว!"
+                : "All monthly payments cleared for this month!"
+              : `${t.debts.remaining}: ${formatMoney(res.balanceAfter, currency)}`,
           action: {
             label: t.common.undo,
             onClick: async () => {
@@ -360,12 +396,6 @@ export function DashboardClient({
   const allPaidThisMonth =
     ledgerRows.length > 0 && paidCountThisMonth === ledgerRows.length;
 
-  // Progress Ring SVG math
-  const ringRadius = 44;
-  const ringCircumference = 2 * Math.PI * ringRadius;
-  const ringOffset =
-    ringCircumference - (summary.paidPct / 100) * ringCircumference;
-
   return (
     <div className="space-y-6">
       {/* Header + Member Filter + CTA */}
@@ -396,75 +426,42 @@ export function DashboardClient({
           role="group"
           aria-label={t.debts.owner}
         >
-          <button
-            type="button"
-            aria-pressed={selectedMemberId === "all"}
-            onClick={() => setSelectedMemberId("all")}
-            className="pressable min-h-10 md:min-h-9 rounded-full border px-3.5 py-1.5 text-xs font-semibold cursor-pointer"
-            style={{
-              backgroundColor:
-                selectedMemberId === "all"
-                  ? "var(--accent-solid)"
-                  : "var(--bg-surface)",
-              borderColor:
-                selectedMemberId === "all"
-                  ? "var(--accent-solid)"
-                  : "var(--border-hairline)",
-              color:
-                selectedMemberId === "all"
-                  ? "#ffffff"
-                  : "var(--text-secondary)",
-            }}
-          >
-            {t.common.allFamily}
-          </button>
-          {members.map((m) => {
-            const active = selectedMemberId === m.id;
+          {[
+            { id: "all", label: t.common.allFamily },
+            ...members.map((m) => ({ id: m.id, label: m.name })),
+            ...(hasUnassigned
+              ? [{ id: "unassigned", label: t.common.unassigned }]
+              : []),
+          ].map((pill) => {
+            const active = selectedMemberId === pill.id;
             return (
               <button
-                key={m.id}
+                key={pill.id}
                 type="button"
                 aria-pressed={active}
-                onClick={() => setSelectedMemberId(m.id)}
-                className="pressable min-h-10 md:min-h-9 rounded-full border px-3.5 py-1.5 text-xs font-semibold cursor-pointer"
+                onClick={() => setSelectedMemberId(pill.id)}
+                className="pressable relative min-h-10 md:min-h-9 rounded-full border px-3.5 py-1.5 text-xs font-semibold cursor-pointer"
                 style={{
-                  backgroundColor: active
-                    ? "var(--accent-solid)"
-                    : "var(--bg-surface)",
+                  backgroundColor: "var(--bg-surface)",
                   borderColor: active
                     ? "var(--accent-solid)"
                     : "var(--border-hairline)",
                   color: active ? "#ffffff" : "var(--text-secondary)",
                 }}
               >
-                {m.name}
+                {active && (
+                  <motion.span
+                    layoutId="dashboard-member-pill"
+                    transition={SPRING_INDICATOR}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 rounded-full"
+                    style={{ backgroundColor: "var(--accent-solid)" }}
+                  />
+                )}
+                <span className="relative z-10">{pill.label}</span>
               </button>
             );
           })}
-          {hasUnassigned && (
-            <button
-              type="button"
-              aria-pressed={selectedMemberId === "unassigned"}
-              onClick={() => setSelectedMemberId("unassigned")}
-              className="pressable min-h-10 md:min-h-9 rounded-full border px-3.5 py-1.5 text-xs font-semibold cursor-pointer"
-              style={{
-                backgroundColor:
-                  selectedMemberId === "unassigned"
-                    ? "var(--accent-solid)"
-                    : "var(--bg-surface)",
-                borderColor:
-                  selectedMemberId === "unassigned"
-                    ? "var(--accent-solid)"
-                    : "var(--border-hairline)",
-                color:
-                  selectedMemberId === "unassigned"
-                    ? "#ffffff"
-                    : "var(--text-secondary)",
-              }}
-            >
-              {t.common.unassigned}
-            </button>
-          )}
         </div>
       )}
 
@@ -507,7 +504,10 @@ export function DashboardClient({
                     {t.dashboard.totalRemainingDebt}
                   </div>
                   <div className="font-display text-3xl sm:text-5xl font-extrabold tracking-tight tabular-nums">
-                    {formatMoney(summary.totalRemaining, currency)}
+                    <AnimatedMoney
+                      value={summary.totalRemaining}
+                      currency={currency}
+                    />
                   </div>
 
                   {/* Debt-Free Target Pill */}
@@ -566,55 +566,12 @@ export function DashboardClient({
                 </div>
 
                 {/* Tactile Progress Ring */}
-                <div className="relative flex h-28 w-28 shrink-0 items-center justify-center self-start sm:self-center">
-                  <svg
-                    className="h-28 w-28 -rotate-90"
-                    viewBox="0 0 104 104"
-                    role="img"
-                    aria-label={`${summary.paidPct}% ${t.dashboard.paidOffProgress}`}
-                  >
-                    <defs>
-                      <linearGradient
-                        id="freedomRingGrad"
-                        x1="0%"
-                        y1="0%"
-                        x2="100%"
-                        y2="100%"
-                      >
-                        <stop offset="0%" stopColor="var(--accent)" />
-                        <stop offset="100%" stopColor="var(--mint)" />
-                      </linearGradient>
-                    </defs>
-                    <circle
-                      cx="52"
-                      cy="52"
-                      r={ringRadius}
-                      fill="none"
-                      stroke="var(--bg-subtle)"
-                      strokeWidth="9"
-                    />
-                    <circle
-                      cx="52"
-                      cy="52"
-                      r={ringRadius}
-                      fill="none"
-                      stroke="url(#freedomRingGrad)"
-                      strokeWidth="9"
-                      strokeLinecap="round"
-                      strokeDasharray={ringCircumference}
-                      strokeDashoffset={ringOffset}
-                      className="progress-ring-circle"
-                    />
-                  </svg>
-                  <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                    <span className="font-display text-2xl font-extrabold tabular-nums">
-                      {summary.paidPct}%
-                    </span>
-                    <span className="text-[10px] font-medium text-[var(--text-muted)]">
-                      {lang === "th" ? "ชำระแล้ว" : "cleared"}
-                    </span>
-                  </div>
-                </div>
+                <FreedomProgressRing
+                  paidPct={summary.paidPct}
+                  ariaLabel={`${summary.paidPct}% ${t.dashboard.paidOffProgress}`}
+                  clearedLabel={lang === "th" ? "ชำระแล้ว" : "cleared"}
+                  celebrating={celebratingRing}
+                />
               </div>
 
               {/* Debt Mix Composition Bar */}
@@ -633,10 +590,12 @@ export function DashboardClient({
                         style={{ color: "var(--mint-text)" }}
                       >
                         {lang === "th" ? "ลดลงแล้ว " : "Cleared "}
-                        {formatMoney(summary.totalCleared, currency, {
-                          compact: true,
-                          hideZeroDecimals: true,
-                        })}
+                        <AnimatedMoney
+                          value={summary.totalCleared}
+                          currency={currency}
+                          compact
+                          hideZeroDecimals
+                        />
                       </span>
                     )}
                   </div>
@@ -687,7 +646,10 @@ export function DashboardClient({
                       {t.dashboard.monthlyMinimumTotal}
                     </div>
                     <div className="font-display mt-1.5 text-2xl sm:text-3xl font-extrabold tabular-nums">
-                      {formatMoney(summary.totalMonthlyMin, currency)}
+                      <AnimatedMoney
+                        value={summary.totalMonthlyMin}
+                        currency={currency}
+                      />
                     </div>
                   </div>
                   <span
@@ -723,7 +685,8 @@ export function DashboardClient({
                       className="tabular-nums"
                       style={{ color: "var(--warn)" }}
                     >
-                      {summary.interestSharePct}% {t.dashboard.interestShareOfMin}
+                      <AnimatedPercent value={summary.interestSharePct} />{" "}
+                      {t.dashboard.interestShareOfMin}
                     </span>
                   </div>
 
@@ -761,7 +724,10 @@ export function DashboardClient({
                         className="mt-0.5 text-sm font-bold"
                         style={{ color: "var(--mint-text)" }}
                       >
-                        {formatMoney(summary.principalMonthly, currency)}
+                        <AnimatedMoney
+                          value={summary.principalMonthly}
+                          currency={currency}
+                        />
                       </div>
                     </div>
                     <div className="text-right">
@@ -777,7 +743,10 @@ export function DashboardClient({
                         className="mt-0.5 text-sm font-bold"
                         style={{ color: "var(--warn)" }}
                       >
-                        {formatMoney(summary.totalMonthlyInt, currency)}
+                        <AnimatedMoney
+                          value={summary.totalMonthlyInt}
+                          currency={currency}
+                        />
                       </div>
                     </div>
                   </div>
@@ -807,7 +776,10 @@ export function DashboardClient({
                   {summary.firstOdDebt
                     ? t.dashboard.simulateOdPayoff
                     : t.dashboard.speedUpLink}
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  <ArrowRight
+                    className="icon-nudge-right h-3.5 w-3.5"
+                    aria-hidden="true"
+                  />
                 </Link>
               </div>
             </section>
@@ -836,7 +808,10 @@ export function DashboardClient({
                 style={{ color: "var(--accent-text)" }}
               >
                 {t.dashboard.viewAllDebts}
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                <ArrowRight
+                  className="icon-nudge-right h-3.5 w-3.5"
+                  aria-hidden="true"
+                />
               </Link>
             </div>
 
@@ -882,7 +857,9 @@ export function DashboardClient({
                           return (
                             <tr
                               key={debt.id}
-                              className="hover:bg-[var(--bg-subtle)]/55 transition-colors"
+                              className={`hover:bg-[var(--bg-subtle)]/55 transition-colors ${
+                                justPaidDebtId === debt.id ? "paid-row-flash" : ""
+                              }`}
                             >
                               <td className="px-6 py-4">
                                 <div className="flex items-start gap-3">
@@ -1047,7 +1024,14 @@ export function DashboardClient({
                       const visual = DEBT_TYPE_VISUALS[debt.debtType];
 
                       return (
-                        <li key={debt.id} className="p-4 space-y-3">
+                        <motion.li
+                          key={debt.id}
+                          layout="position"
+                          transition={SPRING_LIST}
+                          className={`p-4 space-y-3 ${
+                            justPaidDebtId === debt.id ? "paid-row-flash" : ""
+                          }`}
+                        >
                           <div className="flex items-start justify-between gap-3">
                             <div className="flex items-start gap-2.5 min-w-0">
                               <span
@@ -1189,7 +1173,7 @@ export function DashboardClient({
                                 : t.dashboard.logPayment}
                             </button>
                           </div>
-                        </li>
+                        </motion.li>
                       );
                     }
                   )}
@@ -1228,7 +1212,10 @@ export function DashboardClient({
                   }}
                 >
                   {t.dashboard.speedUpLink}
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  <ArrowRight
+                    className="icon-nudge-right h-3.5 w-3.5"
+                    aria-hidden="true"
+                  />
                 </Link>
               </div>
               {summary.baselineSim.interestOnlyStalledDebtIds.length > 0 && (
