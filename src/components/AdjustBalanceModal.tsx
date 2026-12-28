@@ -1,0 +1,263 @@
+"use client";
+
+import { useEffect, useId, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { AlertTriangle } from "lucide-react";
+import type { DebtRow, Language } from "@/db/schema";
+import { ModalDialog } from "@/components/ModalDialog";
+import { useToast } from "@/components/ToastProvider";
+import { addBalanceAdjustmentAction } from "@/lib/actions/debts";
+import {
+  formatMoney,
+  getCurrencyConfig,
+  getTodayIso,
+  parseMoneyInput,
+} from "@/lib/finance/money";
+import { getDictionary } from "@/lib/i18n";
+
+export function AdjustBalanceModal({
+  open,
+  onClose,
+  debt,
+  currencyCode,
+  language,
+}: {
+  open: boolean;
+  onClose: () => void;
+  debt: DebtRow;
+  currencyCode: string;
+  language: Language;
+}) {
+  const router = useRouter();
+  const { showToast } = useToast();
+  const [isPending, startTransition] = useTransition();
+  const [direction, setDirection] = useState<"increase" | "decrease">("increase");
+  const [amount, setAmount] = useState("");
+  const [date, setDate] = useState(getTodayIso());
+  const [reason, setReason] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [isDirty, setIsDirty] = useState(false);
+
+  const formId = useId();
+  const amountId = useId();
+  const dateId = useId();
+  const reasonId = useId();
+
+  const t = getDictionary(language);
+  const am = t.debtDetail.adjustModal;
+  const currency = getCurrencyConfig(currencyCode);
+
+  useEffect(() => {
+    if (!open) return;
+    setDirection("increase");
+    setAmount("");
+    setDate(getTodayIso());
+    setReason("");
+    setError(null);
+    setIsDirty(false);
+  }, [open]);
+
+  const absMinor = parseMoneyInput(amount);
+  const delta = direction === "increase" ? absMinor : -absMinor;
+  const resultingBalance = Math.max(0, debt.currentBalance + delta);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    if (absMinor <= 0) {
+      setError(
+        language === "th"
+          ? "กรุณาระบุจำนวนเงินมากกว่า 0"
+          : "Please enter an amount greater than 0."
+      );
+      return;
+    }
+    if (!reason.trim()) {
+      setError(
+        language === "th" ? "กรุณาระบุเหตุผล" : "Please enter a reason."
+      );
+      return;
+    }
+
+    startTransition(async () => {
+      try {
+        await addBalanceAdjustmentAction({
+          debtId: debt.id,
+          adjustmentDate: date,
+          deltaAmount: delta,
+          reason: reason.trim(),
+        });
+        showToast({
+          tone: "success",
+          message:
+            language === "th"
+              ? `ปรับยอดหนี้ "${debt.name}" เรียบร้อยแล้ว`
+              : `Adjusted balance for "${debt.name}"`,
+          detail: `${formatMoney(delta, currencyCode, { signed: true })} → ${formatMoney(resultingBalance, currencyCode)}`,
+        });
+        router.refresh();
+        onClose();
+      } catch (err) {
+        setError(
+          err instanceof Error ? err.message : t.common.genericError
+        );
+      }
+    });
+  };
+
+  return (
+    <ModalDialog
+      open={open}
+      onClose={onClose}
+      title={am.title}
+      subtitle={am.subtitle}
+      maxWidthClass="max-w-md"
+      closeLabel={t.common.close}
+      isDirty={isDirty}
+      discardPrompt={{
+        title: t.common.discardTitle,
+        body: t.common.discardBody,
+        discardLabel: t.common.discardConfirm,
+        keepLabel: t.common.keepEditing,
+      }}
+      footer={
+        <div className="flex justify-end gap-2">
+          <button type="button" onClick={onClose} className="btn-secondary">
+            {t.common.cancel}
+          </button>
+          <button
+            type="submit"
+            form={formId}
+            disabled={isPending}
+            className="btn-primary"
+          >
+            {isPending ? t.common.saving : am.submit}
+          </button>
+        </div>
+      }
+    >
+      <form
+        id={formId}
+        onSubmit={handleSubmit}
+        onChange={() => setIsDirty(true)}
+        className="space-y-4"
+        noValidate
+      >
+        {error && (
+          <div
+            role="alert"
+            className="flex items-center gap-2 rounded-md px-3 py-2 text-sm"
+            style={{
+              backgroundColor: "var(--danger-soft)",
+              color: "var(--danger)",
+            }}
+          >
+            <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{error}</span>
+          </div>
+        )}
+
+        <div>
+          <span className="mb-1.5 block text-sm font-medium">
+            {am.directionLabel}
+          </span>
+          <div className="grid grid-cols-1 gap-2">
+            <button
+              type="button"
+              aria-pressed={direction === "increase"}
+              onClick={() => setDirection("increase")}
+              className="rounded-md border px-3 py-2 text-left text-sm font-medium cursor-pointer"
+              style={{
+                borderColor:
+                  direction === "increase"
+                    ? "var(--warn)"
+                    : "var(--border-strong)",
+                backgroundColor:
+                  direction === "increase"
+                    ? "var(--warn-soft)"
+                    : "var(--bg-surface)",
+              }}
+            >
+              {am.increase}
+            </button>
+            <button
+              type="button"
+              aria-pressed={direction === "decrease"}
+              onClick={() => setDirection("decrease")}
+              className="rounded-md border px-3 py-2 text-left text-sm font-medium cursor-pointer"
+              style={{
+                borderColor:
+                  direction === "decrease"
+                    ? "var(--accent)"
+                    : "var(--border-strong)",
+                backgroundColor:
+                  direction === "decrease"
+                    ? "var(--accent-soft)"
+                    : "var(--bg-surface)",
+              }}
+            >
+              {am.decrease}
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label htmlFor={amountId} className="mb-1.5 block text-sm font-medium">
+              {am.amountLabel} ({currency.symbol}) *
+            </label>
+            <input
+              id={amountId}
+              data-autofocus
+              type="number"
+              step="0.01"
+              min="0"
+              required
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              placeholder="0.00"
+              className="input-field tabular-nums"
+            />
+          </div>
+          <div>
+            <label htmlFor={dateId} className="mb-1.5 block text-sm font-medium">
+              {am.dateLabel}
+            </label>
+            <input
+              id={dateId}
+              type="date"
+              required
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              className="input-field tabular-nums"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label htmlFor={reasonId} className="mb-1.5 block text-sm font-medium">
+            {am.reasonLabel} *
+          </label>
+          <input
+            id={reasonId}
+            type="text"
+            required
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            placeholder={am.reasonPlaceholder}
+            className="input-field"
+          />
+        </div>
+
+        <div className="surface-subtle flex items-center justify-between px-4 py-3">
+          <span className="text-xs font-medium text-[var(--text-secondary)]">
+            {am.resultingBalance}
+          </span>
+          <span className="text-base font-bold tabular-nums">
+            {formatMoney(resultingBalance, currencyCode)}
+          </span>
+        </div>
+      </form>
+    </ModalDialog>
+  );
+}
