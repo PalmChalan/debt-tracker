@@ -12,6 +12,7 @@ import {
   Percent,
 } from "lucide-react";
 import { CollapsiblePanel } from "@/components/CollapsiblePanel";
+import { CurrencyInput } from "@/components/CurrencyInput";
 import { DEBT_TYPE_VISUALS } from "@/components/debtVisuals";
 import {
   DEBT_CATEGORIES,
@@ -167,6 +168,7 @@ export function DebtFormModal({
 
   const handleDebtTypeChange = (nextType: DebtType) => {
     setDebtType(nextType);
+    setIsDirty(true);
     if (nextType === "fixed_zero") {
       setApr("0");
       setMinType("fixed");
@@ -640,28 +642,25 @@ export function DebtFormModal({
             <label htmlFor={curBalId} className="mb-1.5 block text-sm font-medium">
               {t.debts.form.currentBalanceLabel} ({currency.symbol}) *
             </label>
-            <input
+            <CurrencyInput
               id={curBalId}
-              type="number"
-              step="0.01"
-              min="0"
               required
               aria-invalid={Boolean(fieldErrors.currentBalance)}
               aria-describedby={
                 fieldErrors.currentBalance ? `${curBalId}-err` : undefined
               }
               value={currentBalance}
-              onChange={(e) => {
-                setCurrentBalance(e.target.value);
+              onValueChange={(val) => {
+                setCurrentBalance(val);
+                setIsDirty(true);
                 if (!editingDebt && !origManuallyEdited) {
-                  setOriginalBalance(e.target.value);
+                  setOriginalBalance(val);
                 }
                 if (fieldErrors.currentBalance) {
                   setFieldErrors((p) => ({ ...p, currentBalance: "" }));
                 }
               }}
               placeholder="0.00"
-              className="input-field tabular-nums"
             />
             {fieldErrors.currentBalance && (
               <p
@@ -827,26 +826,30 @@ export function DebtFormModal({
                   ? `${t.debts.form.minFloorLabel} (${currency.symbol}) *`
                   : `${t.debts.form.minAmountLabel} (${currency.symbol}) *`}
               </label>
-              <input
+              <CurrencyInput
                 id={minAmtId}
-                type="number"
-                step="0.01"
-                min="0"
                 required
                 aria-invalid={Boolean(fieldErrors.minAmount)}
+                aria-describedby={
+                  fieldErrors.minAmount ? `${minAmtId}-err` : undefined
+                }
                 value={minAmount}
-                onChange={(e) => {
-                  setMinAmount(e.target.value);
+                onValueChange={(val) => {
+                  setMinAmount(val);
                   setMinManuallyEdited(true);
+                  setIsDirty(true);
                   if (fieldErrors.minAmount) {
                     setFieldErrors((p) => ({ ...p, minAmount: "" }));
                   }
                 }}
                 placeholder="0.00"
-                className="input-field tabular-nums"
               />
               {fieldErrors.minAmount && (
-                <p className="mt-1 text-xs" style={{ color: "var(--danger)" }}>
+                <p
+                  id={`${minAmtId}-err`}
+                  className="mt-1 text-xs"
+                  style={{ color: "var(--danger)" }}
+                >
                   {fieldErrors.minAmount}
                 </p>
               )}
@@ -918,18 +921,15 @@ export function DebtFormModal({
                 <label htmlFor={origBalId} className="mb-1.5 block text-sm font-medium">
                   {t.debts.form.originalBalanceLabel} ({currency.symbol})
                 </label>
-                <input
+                <CurrencyInput
                   id={origBalId}
-                  type="number"
-                  step="0.01"
-                  min="0"
                   value={originalBalance}
-                  onChange={(e) => {
-                    setOriginalBalance(e.target.value);
+                  onValueChange={(val) => {
+                    setOriginalBalance(val);
                     setOrigManuallyEdited(true);
+                    setIsDirty(true);
                   }}
                   placeholder={currentBalance || "0.00"}
-                  className="input-field tabular-nums"
                 />
               </div>
 

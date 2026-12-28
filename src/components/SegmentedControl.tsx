@@ -75,8 +75,20 @@ export function SegmentedControl<T extends string>({
     if (!container || typeof ResizeObserver === "undefined") return;
     const ro = new ResizeObserver(() => measure());
     ro.observe(container);
-    return () => ro.disconnect();
-  }, [measure, options.length, value]);
+    btnRefs.current.forEach((btn) => {
+      if (btn) ro.observe(btn);
+    });
+    let cancelled = false;
+    if (typeof document !== "undefined" && document.fonts?.ready) {
+      document.fonts.ready.then(() => {
+        if (!cancelled) measure();
+      });
+    }
+    return () => {
+      cancelled = true;
+      ro.disconnect();
+    };
+  }, [measure, options, value]);
 
   const isTablist = role === "tablist";
 
@@ -102,8 +114,8 @@ export function SegmentedControl<T extends string>({
 
   const buttonHeight =
     size === "sm"
-      ? "min-h-8 px-2.5 py-1 text-xs"
-      : "min-h-9 px-3.5 py-1.5 text-sm";
+      ? "min-h-11 md:min-h-8 px-2.5 py-1 text-xs"
+      : "min-h-11 md:min-h-9 px-3.5 py-1.5 text-sm";
 
   const gridStyle = fullWidth
     ? { gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }

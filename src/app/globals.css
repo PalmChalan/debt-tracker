@@ -37,7 +37,7 @@
 
   --text-primary: #0b1220;
   --text-secondary: #43516b;
-  --text-muted: #66758f;
+  --text-muted: #56657e;
 
   /* Primary Interactive: Electric Cobalt */
   --accent: #2558e8;
@@ -54,10 +54,10 @@
   --mint-text: #096e4d;
 
   /* Interest Drag & Overdue */
-  --warn: #b45309;
+  --warn: #9a4406;
   --warn-bright: #d97706;
   --warn-soft: #fef3df;
-  --danger: #dc2626;
+  --danger: #b91c1c;
   --danger-solid: #dc2626;
   --danger-soft: #fee8e8;
 
@@ -113,13 +113,13 @@
 
   --text-primary: #f1f5fb;
   --text-secondary: #a9b6cd;
-  --text-muted: #7a8aa6;
+  --text-muted: #8b9bb6;
 
   /* Primary Interactive: Electric Cobalt */
   --accent: #4f7cff;
   --accent-hover: #648dff;
-  --accent-solid: #3f6ef7;
-  --accent-solid-hover: #537efa;
+  --accent-solid: #2558e8;
+  --accent-solid-hover: #3464ed;
   --accent-soft: rgba(79, 124, 255, 0.15);
   --accent-text: #8eb0ff;
 
@@ -191,7 +191,6 @@
       rgba(79, 124, 255, 0.07),
       transparent 75%
     );
-    background-attachment: fixed;
   }
 
   .dark body {
@@ -332,10 +331,14 @@ html[lang="th"] .font-display {
   transform: scale(0.94);
 }
 
-/* GPU-Composited Progress Fill */
+/* GPU-Composited Progress Fill & Ring */
 .progress-fill {
   transform-origin: left center;
   transition: transform 320ms var(--ease-out);
+}
+
+.progress-ring-circle {
+  transition: stroke-dashoffset 420ms var(--ease-out);
 }
 
 /* Tactile Inputs */
@@ -535,30 +538,30 @@ html[lang="th"] .font-display {
    (Smooth & Expressive Apple / Sonner calibration)
    ============================================================ */
 
-/* Centered Modal & Backdrop (250ms enter, 200ms exit) */
+/* Centered Modal & Backdrop (160ms enter, 140ms exit) */
 .modal-backdrop {
   opacity: 0;
-  transition: opacity 200ms var(--ease-out);
+  transition: opacity 140ms var(--ease-out);
 }
 
 .modal-backdrop[data-state="open"] {
   opacity: 1;
-  transition: opacity 250ms var(--ease-out);
+  transition: opacity 160ms var(--ease-out);
 }
 
 .modal-panel {
   transform-origin: center;
   opacity: 0;
-  transform: scale(0.96);
-  transition: opacity 200ms var(--ease-out),
-    transform 200ms var(--ease-out);
+  transform: scale(0.97);
+  transition: opacity 140ms var(--ease-out),
+    transform 140ms var(--ease-out);
 }
 
 .modal-panel[data-state="open"] {
   opacity: 1;
   transform: scale(1);
-  transition: opacity 250ms var(--ease-out),
-    transform 250ms var(--ease-out);
+  transition: opacity 160ms var(--ease-out),
+    transform 160ms var(--ease-out);
 }
 
 /* Trigger-Anchored Action Menu (200ms enter, 160ms exit) */
@@ -603,21 +606,32 @@ html[lang="th"] .font-display {
 .toast-card[data-state="open"] {
   opacity: 1;
   transform: translateY(0);
-  transition: opacity 380ms ease, transform 380ms ease;
+  transition: opacity 240ms var(--ease-out), transform 240ms var(--ease-out);
 }
 
-/* Collapsible Panel (measured height + opacity, 220ms ease-out) */
+/* Collapsible Panel (CSS Grid 0fr -> 1fr + opacity, 220ms ease-out) */
 .collapsible-wrap {
-  overflow: hidden;
-  transition: height 220ms var(--ease-out),
-    opacity 220ms var(--ease-out),
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition: grid-template-rows 220ms var(--ease-out),
+    opacity 200ms var(--ease-out),
     visibility 0ms linear 220ms;
 }
 
 .collapsible-wrap[data-open="true"] {
-  transition: height 220ms var(--ease-out),
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  transition: grid-template-rows 220ms var(--ease-out),
     opacity 220ms var(--ease-out),
     visibility 0ms linear 0ms;
+}
+
+.collapsible-inner {
+  overflow: hidden;
+  min-height: 0;
 }
 
 /* Synced Clip-Path Segmented Control Overlay */
@@ -677,6 +691,13 @@ html[lang="th"] .font-display {
   .popover-menu,
   .popover-menu[data-state="open"] {
     transform: none;
+  }
+
+  .progress-ring-circle,
+  .progress-fill,
+  .collapsible-wrap,
+  .collapsible-wrap[data-open="true"] {
+    transition: none;
   }
 
   .popover-menu {

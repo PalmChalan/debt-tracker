@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import type { DebtRow, Language, PaymentKind } from "@/db/schema";
 import { CollapsiblePanel } from "@/components/CollapsiblePanel";
+import { CurrencyInput } from "@/components/CurrencyInput";
 import { ModalDialog } from "@/components/ModalDialog";
 import { SegmentedControl } from "@/components/SegmentedControl";
 import { useToast } from "@/components/ToastProvider";
@@ -147,6 +148,9 @@ export function LogPaymentModal({
           ? "กรุณาระบุจำนวนเงินที่จ่ายมากกว่า 0"
           : "Please enter a payment amount greater than 0."
       );
+      document
+        .getElementById(kind === "regular" ? baseAmtId : extraAmtId)
+        ?.focus();
       return;
     }
 
@@ -351,16 +355,17 @@ export function LogPaymentModal({
               <label htmlFor={baseAmtId} className="mb-1.5 block text-sm font-medium">
                 {pm.basePayment} ({currency.symbol}) *
               </label>
-              <input
+              <CurrencyInput
                 id={baseAmtId}
                 data-autofocus
-                type="number"
-                step="0.01"
-                min="0"
                 required
+                aria-invalid={Boolean(error && preview && preview.totalMinor <= 0)}
                 value={baseAmount}
-                onChange={(e) => setBaseAmount(e.target.value)}
-                className="input-field tabular-nums"
+                onValueChange={(val) => {
+                  setBaseAmount(val);
+                  setIsDirty(true);
+                  if (error) setError(null);
+                }}
               />
             </div>
 
@@ -372,15 +377,15 @@ export function LogPaymentModal({
               >
                 {pm.extraAmount} ({currency.symbol})
               </label>
-              <input
+              <CurrencyInput
                 id={extraAmtId}
-                type="number"
-                step="0.01"
-                min="0"
                 value={extraAmount}
-                onChange={(e) => setExtraAmount(e.target.value)}
+                onValueChange={(val) => {
+                  setExtraAmount(val);
+                  setIsDirty(true);
+                  if (error) setError(null);
+                }}
                 placeholder="0.00"
-                className="input-field tabular-nums"
               />
             </div>
           </div>
@@ -393,17 +398,19 @@ export function LogPaymentModal({
             >
               {pm.lumpSumAmount} ({currency.symbol}) *
             </label>
-            <input
+            <CurrencyInput
               id={extraAmtId}
               data-autofocus
-              type="number"
-              step="0.01"
-              min="0"
               required
+              aria-invalid={Boolean(error && preview && preview.totalMinor <= 0)}
               value={extraAmount}
-              onChange={(e) => setExtraAmount(e.target.value)}
+              onValueChange={(val) => {
+                setExtraAmount(val);
+                setIsDirty(true);
+                if (error) setError(null);
+              }}
               placeholder="0.00"
-              className="input-field tabular-nums text-base font-semibold"
+              className="text-base font-semibold"
             />
           </div>
         )}

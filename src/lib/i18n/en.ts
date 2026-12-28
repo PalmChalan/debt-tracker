@@ -73,6 +73,8 @@ export const en = {
       emerald: "Emerald",
       blue: "Blue",
       violet: "Violet",
+      sky: "Sky",
+      stone: "Stone",
     },
   },
   categories: {

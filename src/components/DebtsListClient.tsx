@@ -25,6 +25,7 @@ import type {
 } from "@/db/schema";
 import { ActionMenu } from "@/components/ActionMenu";
 import { DebtFormModal } from "@/components/DebtFormModal";
+import { useAppLanguage } from "@/components/LanguageContext";
 import { LogPaymentModal } from "@/components/LogPaymentModal";
 import { MemberBadge } from "@/components/MemberBadge";
 import { ConfirmDialog } from "@/components/ModalDialog";
@@ -96,7 +97,7 @@ export function DebtsListClient({
   const memberFilterId = useId();
   const sortId = useId();
 
-  const lang = settings.language;
+  const lang = useAppLanguage(settings.language);
   const currency = settings.currencyCode;
   const t = getDictionary(lang);
 
@@ -599,14 +600,14 @@ export function DebtsListClient({
                                 kind: "regular",
                               })
                             }
-                            className="btn-primary !min-h-9 !px-3.5 !text-xs"
+                            className="btn-primary min-h-11 md:min-h-9 !px-3.5 !text-xs whitespace-nowrap"
                           >
                             {t.dashboard.logPayment}
                           </button>
                         )}
                         <Link
                           href={`/debts/${debt.id}`}
-                          className="btn-secondary !min-h-9 !px-3.5 !text-xs no-underline"
+                          className="btn-secondary min-h-11 md:min-h-9 !px-3.5 !text-xs whitespace-nowrap no-underline"
                         >
                           <span>{t.common.viewDetails}</span>
                           <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />

@@ -73,6 +73,8 @@ export const th = {
       emerald: "เขียวมรกต",
       blue: "น้ำเงิน",
       violet: "ม่วง",
+      sky: "ฟ้า",
+      stone: "เทาหิน",
     },
   },
   categories: {

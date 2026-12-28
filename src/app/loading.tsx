@@ -1,6 +1,11 @@
 export default function Loading() {
   return (
-    <div className="space-y-6 animate-pulse" aria-busy="true">
+    <div
+      role="status"
+      aria-busy="true"
+      className="space-y-6 animate-pulse motion-reduce:animate-none"
+    >
+      <span className="sr-only">Loading...</span>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-2">
           <div
