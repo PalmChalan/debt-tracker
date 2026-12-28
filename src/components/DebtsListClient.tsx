@@ -4,21 +4,32 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useMemo, useState, useTransition } from "react";
 import {
+  ArrowUpRight,
   CheckCircle2,
+  CreditCard,
   Edit3,
+  Flame,
+  Landmark,
+  Percent,
   Plus,
   RotateCcw,
   Search,
   Trash2,
   X,
 } from "lucide-react";
-import type { AppSettingsRow, DebtRow, FamilyMemberRow } from "@/db/schema";
+import type {
+  AppSettingsRow,
+  DebtRow,
+  DebtType,
+  FamilyMemberRow,
+} from "@/db/schema";
 import { ActionMenu } from "@/components/ActionMenu";
 import { DebtFormModal } from "@/components/DebtFormModal";
 import { LogPaymentModal } from "@/components/LogPaymentModal";
 import { MemberBadge } from "@/components/MemberBadge";
 import { ConfirmDialog } from "@/components/ModalDialog";
 import { useToast } from "@/components/ToastProvider";
+import { DEBT_TYPE_VISUALS } from "@/components/debtVisuals";
 import { deleteDebtAction, markDebtStatusAction } from "@/lib/actions/debts";
 import {
   computeMonthlyInterest,
@@ -34,6 +45,19 @@ type SortKey =
   | "highestApr"
   | "highestInterest"
   | "dueDay";
+
+function DebtCardIcon({ debtType }: { debtType: DebtType }) {
+  switch (debtType) {
+    case "credit_card":
+      return <CreditCard className="h-4 w-4" aria-hidden="true" />;
+    case "fixed_zero":
+      return <Percent className="h-4 w-4" aria-hidden="true" />;
+    case "interest_only":
+      return <Flame className="h-4 w-4" aria-hidden="true" />;
+    default:
+      return <Landmark className="h-4 w-4" aria-hidden="true" />;
+  }
+}
 
 export function DebtsListClient({
   settings,
@@ -199,7 +223,7 @@ export function DebtsListClient({
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="font-editorial text-2xl sm:text-3xl font-semibold tracking-tight">
+          <h1 className="font-display text-2xl sm:text-3xl font-extrabold">
             {t.debts.title}
           </h1>
           <p className="mt-1 text-sm text-[var(--text-secondary)]">
@@ -209,7 +233,7 @@ export function DebtsListClient({
         <button
           type="button"
           onClick={() => setFormModal({ open: true, editing: null })}
-          className="btn-primary min-h-10 self-start sm:self-auto"
+          className="btn-primary self-start sm:self-auto"
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
           {t.common.addDebt}
@@ -243,8 +267,11 @@ export function DebtsListClient({
                 ?.focus();
             }
           }}
-          className="inline-flex rounded-md p-1 self-start"
-          style={{ backgroundColor: "var(--bg-subtle)" }}
+          className="inline-flex rounded-xl p-1 self-start border"
+          style={{
+            backgroundColor: "var(--bg-subtle)",
+            borderColor: "var(--border-hairline)",
+          }}
         >
           <button
             id={activeTabId}
@@ -254,7 +281,7 @@ export function DebtsListClient({
             aria-controls={panelId}
             tabIndex={tab === "active" ? 0 : -1}
             onClick={() => setTab("active")}
-            className="min-h-11 md:min-h-9 rounded px-3.5 py-1.5 text-sm font-medium transition-colors cursor-pointer"
+            className="min-h-10 md:min-h-9 rounded-lg px-4 py-1.5 text-sm font-semibold transition-all cursor-pointer"
             style={{
               backgroundColor:
                 tab === "active" ? "var(--bg-surface)" : "transparent",
@@ -262,6 +289,8 @@ export function DebtsListClient({
                 tab === "active"
                   ? "var(--text-primary)"
                   : "var(--text-secondary)",
+              boxShadow:
+                tab === "active" ? "0 1px 4px rgba(0,0,0,0.16)" : "none",
             }}
           >
             {t.debts.activeTab} ({activeCount})
@@ -274,14 +303,16 @@ export function DebtsListClient({
             aria-controls={panelId}
             tabIndex={tab === "paid_off" ? 0 : -1}
             onClick={() => setTab("paid_off")}
-            className="min-h-11 md:min-h-9 rounded px-3.5 py-1.5 text-sm font-medium transition-colors cursor-pointer"
+            className="min-h-10 md:min-h-9 rounded-lg px-4 py-1.5 text-sm font-semibold transition-all cursor-pointer"
             style={{
               backgroundColor:
                 tab === "paid_off" ? "var(--bg-surface)" : "transparent",
               color:
                 tab === "paid_off"
-                  ? "var(--text-primary)"
+                  ? "var(--mint-text)"
                   : "var(--text-secondary)",
+              boxShadow:
+                tab === "paid_off" ? "0 1px 4px rgba(0,0,0,0.16)" : "none",
             }}
           >
             {t.debts.paidOffTab} ({paidOffCount})
@@ -289,12 +320,12 @@ export function DebtsListClient({
         </div>
 
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-          <div className="relative w-full sm:w-52">
+          <div className="relative w-full sm:w-56">
             <label htmlFor={searchId} className="sr-only">
               {t.common.search}
             </label>
             <Search
-              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
+              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
               aria-hidden="true"
             />
             <input
@@ -303,7 +334,7 @@ export function DebtsListClient({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={t.common.search}
-              className="input-field !pl-9"
+              className="input-field !pl-10"
             />
           </div>
 
@@ -368,243 +399,328 @@ export function DebtsListClient({
         </div>
       </div>
 
-      {/* Ruled Ledger Directory */}
+      {/* Wallet Card Gallery */}
       <div
         id={panelId}
         role="tabpanel"
         aria-labelledby={tab === "active" ? activeTabId : paidOffTabId}
       >
-      {visibleDebts.length === 0 ? (
-        <div className="ledger-sheet p-10 text-center space-y-3">
-          <p className="text-sm text-[var(--text-secondary)]">
-            {tab === "active"
-              ? activeCount === 0
-                ? t.debts.noActiveDebtsEmpty
-                : t.debts.noActiveDebts
-              : t.debts.noPaidOffDebts}
-          </p>
-          {tab === "active" && activeCount === 0 ? (
-            <button
-              type="button"
-              onClick={() => setFormModal({ open: true, editing: null })}
-              className="btn-primary !text-xs"
-            >
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              {t.common.addDebt}
-            </button>
-          ) : (
-            hasActiveFilters && (
+        {visibleDebts.length === 0 ? (
+          <div className="ledger-sheet p-12 text-center space-y-3">
+            <p className="text-sm text-[var(--text-secondary)]">
+              {tab === "active"
+                ? activeCount === 0
+                  ? t.debts.noActiveDebtsEmpty
+                  : t.debts.noActiveDebts
+                : t.debts.noPaidOffDebts}
+            </p>
+            {tab === "active" && activeCount === 0 ? (
               <button
                 type="button"
-                onClick={clearFilters}
-                className="btn-secondary !text-xs"
+                onClick={() => setFormModal({ open: true, editing: null })}
+                className="btn-primary !text-xs"
               >
-                {t.common.clearFilters}
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                {t.common.addDebt}
               </button>
-            )
-          )}
-        </div>
-      ) : (
-        <div className="ledger-sheet divide-y" style={{ borderColor: "var(--border-hairline)" }}>
-          {visibleDebts.map((debt) => {
-            const owner = debt.ownerId ? memberMap.get(debt.ownerId) : null;
-            const minPay = computeRequiredMinimum(debt);
-            const monthlyInt =
-              debt.debtType === "fixed_zero"
-                ? 0
-                : computeMonthlyInterest(
-                    debt.currentBalance,
-                    debt.annualInterestRate
-                  );
-            const schedule = generateProjectedSchedule(debt);
-            const paidPct =
-              debt.originalBalance > 0
-                ? Math.min(
-                    100,
-                    Math.max(
-                      0,
-                      Math.round(
-                        ((debt.originalBalance - debt.currentBalance) /
-                          debt.originalBalance) *
-                          100
+            ) : (
+              hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  className="btn-secondary !text-xs"
+                >
+                  {t.common.clearFilters}
+                </button>
+              )
+            )}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+            {visibleDebts.map((debt) => {
+              const owner = debt.ownerId ? memberMap.get(debt.ownerId) : null;
+              const minPay = computeRequiredMinimum(debt);
+              const monthlyInt =
+                debt.debtType === "fixed_zero"
+                  ? 0
+                  : computeMonthlyInterest(
+                      debt.currentBalance,
+                      debt.annualInterestRate
+                    );
+              const schedule = generateProjectedSchedule(debt);
+              const paidPct =
+                debt.originalBalance > 0
+                  ? Math.min(
+                      100,
+                      Math.max(
+                        0,
+                        Math.round(
+                          ((debt.originalBalance - debt.currentBalance) /
+                            debt.originalBalance) *
+                            100
+                        )
                       )
                     )
-                  )
-                : 0;
+                  : 0;
+              const visual = DEBT_TYPE_VISUALS[debt.debtType];
 
-            return (
-              <article key={debt.id} className="p-5">
-                <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-                  <div className="min-w-0 flex-1 space-y-2.5">
-                    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                      <Link
-                        href={`/debts/${debt.id}`}
-                        className="text-lg font-semibold hover:underline"
-                      >
-                        {debt.name}
-                      </Link>
-                      <MemberBadge
-                        member={owner}
-                        fallbackLabel={t.common.unassigned}
-                      />
-                      <span className="text-xs text-[var(--text-muted)]">
-                        {t.categories[debt.category]}
-                        {debt.lender ? ` · ${debt.lender}` : ""}
-                      </span>
-                    </div>
+              return (
+                <article
+                  key={debt.id}
+                  className="wallet-card flex flex-col justify-between"
+                  style={{ backgroundImage: visual.cardTint }}
+                >
+                  {/* Top Material Rim */}
+                  <div
+                    className="h-1 w-full"
+                    style={{ background: visual.rimGradient }}
+                    aria-hidden="true"
+                  />
 
-                    <div className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-5">
-                      <div>
-                        <div className="text-xs text-[var(--text-muted)]">
-                          {t.debts.remaining}
-                        </div>
-                        <div className="mt-0.5 text-sm font-bold tabular-nums">
-                          {formatMoney(debt.currentBalance, currency)}
-                        </div>
-                      </div>
-                      <div>
-                        <div className="text-xs text-[var(--text-muted)]">
-                          {t.common.apr}
-                        </div>
-                        <div className="mt-0.5 text-sm font-semibold tabular-nums">
-                          {debt.annualInterestRate.toFixed(2)}%
-                        </div>
-                      </div>
-                      <div>
-                        <div className="text-xs text-[var(--text-muted)]">
-                          {t.debts.monthlyMin}
-                        </div>
-                        <div className="mt-0.5 text-sm font-semibold tabular-nums">
-                          {formatMoney(minPay, currency)}
-                        </div>
-                      </div>
-                      <div>
-                        <div className="text-xs text-[var(--text-muted)]">
-                          {t.debts.monthlyInterest}
-                        </div>
-                        <div
-                          className="mt-0.5 text-sm font-semibold tabular-nums"
+                  <div className="flex flex-1 flex-col justify-between p-5 sm:p-6 space-y-5">
+                    {/* Card Header: Type Chip + Title + APR Badge */}
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-start gap-3 min-w-0">
+                        <span
+                          className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
                           style={{
-                            color:
-                              monthlyInt > 0
-                                ? "var(--warn)"
-                                : "var(--text-muted)",
+                            backgroundColor: visual.softBg,
+                            color: visual.textColor,
                           }}
                         >
-                          {formatMoney(monthlyInt, currency)}
+                          <DebtCardIcon debtType={debt.debtType} />
+                        </span>
+                        <div className="min-w-0">
+                          <Link
+                            href={`/debts/${debt.id}`}
+                            className="font-display text-lg font-bold leading-snug hover:underline block truncate"
+                          >
+                            {debt.name}
+                          </Link>
+                          <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[var(--text-muted)]">
+                            <MemberBadge
+                              member={owner}
+                              fallbackLabel={t.common.unassigned}
+                            />
+                            <span className="truncate">
+                              {t.categories[debt.category]}
+                              {debt.lender ? ` · ${debt.lender}` : ""}
+                            </span>
+                          </div>
                         </div>
                       </div>
-                      <div>
-                        <div className="text-xs text-[var(--text-muted)]">
-                          {t.debts.installmentsLeft}
-                        </div>
-                        <div className="mt-0.5 text-sm font-semibold tabular-nums">
-                          {debt.status === "paid_off"
-                            ? "0"
-                            : schedule.interestOnlyNoPrincipal
-                              ? t.dashboard.interestOnlyShort
-                              : schedule.negativeAmortization
-                                ? "—"
-                                : `${schedule.monthsToPayoff} ${t.common.months}`}
-                        </div>
-                      </div>
-                    </div>
 
-                    {schedule.interestOnlyNoPrincipal && debt.status === "active" && (
-                      <p
-                        className="text-xs font-medium"
-                        style={{ color: "var(--warn)" }}
-                      >
-                        {t.dashboard.interestOnlyNotice}
-                      </p>
-                    )}
-
-                    <div className="flex items-center gap-3">
-                      <div
-                        className="h-1 flex-1 overflow-hidden rounded-full"
-                        style={{ backgroundColor: "var(--bg-subtle)" }}
-                      >
-                        <div
-                          className="h-full rounded-full"
+                      <div className="flex flex-col items-end gap-1 shrink-0">
+                        <span
+                          className="rounded-full px-2.5 py-0.5 text-xs font-bold tabular-nums"
                           style={{
-                            width: `${paidPct}%`,
-                            backgroundColor: "var(--accent)",
+                            backgroundColor: visual.softBg,
+                            color: visual.textColor,
                           }}
-                        />
+                        >
+                          {debt.annualInterestRate.toFixed(2)}% {t.common.apr}
+                        </span>
+                        {debt.dueDay && debt.status === "active" && (
+                          <span className="text-[11px] text-[var(--text-muted)] tabular-nums">
+                            {t.dashboard.dueDayLabel} {debt.dueDay}
+                          </span>
+                        )}
                       </div>
-                      <span className="text-xs tabular-nums text-[var(--text-muted)]">
-                        {paidPct}%
-                      </span>
                     </div>
-                  </div>
 
-                  {/* Clean Actions: 1 primary + Detail link + Overflow menu */}
-                  <div className="flex items-center gap-2 lg:shrink-0">
-                    {debt.status === "active" && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setPayModal({
-                            open: true,
-                            debt,
-                            kind: "regular",
-                          })
-                        }
-                        className="btn-primary min-h-10 !px-3.5 !text-xs"
-                      >
-                        {t.dashboard.logPayment}
-                      </button>
-                    )}
-                    <Link
-                      href={`/debts/${debt.id}`}
-                      className="btn-secondary min-h-10 !px-3.5 !text-xs no-underline"
+                    {/* Focal Remaining Balance + Telemetry Strip */}
+                    <div className="space-y-3.5">
+                      <div className="flex items-baseline justify-between gap-3">
+                        <div>
+                          <div className="text-xs font-medium text-[var(--text-muted)]">
+                            {t.debts.remaining}
+                          </div>
+                          <div className="font-display mt-0.5 text-2xl sm:text-3xl font-extrabold tabular-nums">
+                            {formatMoney(debt.currentBalance, currency)}
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <div className="text-xs text-[var(--text-muted)]">
+                            {t.debts.installmentsLeft}
+                          </div>
+                          <div className="mt-0.5 text-sm font-bold tabular-nums">
+                            {debt.status === "paid_off" ? (
+                              <span style={{ color: "var(--mint-text)" }}>
+                                {t.common.paidOff}
+                              </span>
+                            ) : schedule.interestOnlyNoPrincipal ? (
+                              <span style={{ color: "var(--warn)" }}>
+                                {t.dashboard.interestOnlyShort}
+                              </span>
+                            ) : schedule.negativeAmortization ? (
+                              "—"
+                            ) : (
+                              `${schedule.monthsToPayoff} ${t.common.months}`
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Mini Telemetry Pill Row */}
+                      <div className="grid grid-cols-2 gap-2.5 rounded-xl p-3 bg-[var(--bg-subtle)] tabular-nums">
+                        <div>
+                          <div className="text-[11px] text-[var(--text-muted)]">
+                            {t.debts.monthlyMin}
+                          </div>
+                          <div className="mt-0.5 text-sm font-bold">
+                            {formatMoney(minPay, currency)}
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <div className="text-[11px] text-[var(--text-muted)]">
+                            {t.debts.monthlyInterest}
+                          </div>
+                          <div
+                            className="mt-0.5 text-sm font-bold"
+                            style={{
+                              color:
+                                monthlyInt > 0
+                                  ? "var(--warn)"
+                                  : "var(--text-muted)",
+                            }}
+                          >
+                            {formatMoney(monthlyInt, currency)}
+                          </div>
+                        </div>
+                      </div>
+
+                      {schedule.interestOnlyNoPrincipal &&
+                        debt.status === "active" && (
+                          <p
+                            className="rounded-lg px-3 py-2 text-xs font-medium"
+                            style={{
+                              backgroundColor: "var(--warn-soft)",
+                              color: "var(--warn)",
+                            }}
+                          >
+                            {t.dashboard.interestOnlyNotice}
+                          </p>
+                        )}
+
+                      {/* Payoff Progress Meter */}
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between text-xs tabular-nums">
+                          <span className="text-[var(--text-muted)]">
+                            {t.debtTypes[debt.debtType].split(" (")[0]}
+                          </span>
+                          <span
+                            className="font-bold"
+                            style={{
+                              color:
+                                paidPct > 0
+                                  ? "var(--mint-text)"
+                                  : "var(--text-muted)",
+                            }}
+                          >
+                            {paidPct}% {lang === "th" ? "ชำระแล้ว" : "cleared"}
+                          </span>
+                        </div>
+                        <div
+                          className="h-2 w-full overflow-hidden rounded-full"
+                          style={{ backgroundColor: "var(--bg-subtle)" }}
+                        >
+                          <div
+                            className="h-full rounded-full transition-all duration-300"
+                            style={{
+                              width: `${paidPct}%`,
+                              background:
+                                "linear-gradient(90deg, var(--accent) 0%, var(--mint) 100%)",
+                            }}
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Card Footer Actions */}
+                    <div
+                      className="flex items-center justify-between gap-2 border-t pt-4"
+                      style={{ borderColor: "var(--border-hairline)" }}
                     >
-                      {t.common.viewDetails}
-                    </Link>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {debt.status === "active" && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setPayModal({
+                                open: true,
+                                debt,
+                                kind: "regular",
+                              })
+                            }
+                            className="btn-primary !min-h-9 !px-3.5 !text-xs"
+                          >
+                            {t.dashboard.logPayment}
+                          </button>
+                        )}
+                        <Link
+                          href={`/debts/${debt.id}`}
+                          className="btn-secondary !min-h-9 !px-3.5 !text-xs no-underline"
+                        >
+                          <span>{t.common.viewDetails}</span>
+                          <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        </Link>
+                      </div>
 
-                    <ActionMenu
-                      label={`${t.common.manage} ${debt.name}`}
-                      items={[
-                        {
-                          id: "edit",
-                          label: t.common.edit,
-                          icon: <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />,
-                          onSelect: () => setFormModal({ open: true, editing: debt }),
-                        },
-                        {
-                          id: "status",
-                          label:
-                            debt.status === "active"
-                              ? t.common.markPaidOff
-                              : t.common.reopen,
-                          icon:
-                            debt.status === "active" ? (
-                              <CheckCircle2
-                                className="h-3.5 w-3.5 text-[var(--accent)]"
+                      <ActionMenu
+                        label={`${t.common.manage} ${debt.name}`}
+                        items={[
+                          {
+                            id: "edit",
+                            label: t.common.edit,
+                            icon: (
+                              <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
+                            ),
+                            onSelect: () =>
+                              setFormModal({ open: true, editing: debt }),
+                          },
+                          {
+                            id: "status",
+                            label:
+                              debt.status === "active"
+                                ? t.common.markPaidOff
+                                : t.common.reopen,
+                            icon:
+                              debt.status === "active" ? (
+                                <CheckCircle2
+                                  className="h-3.5 w-3.5"
+                                  style={{ color: "var(--mint)" }}
+                                  aria-hidden="true"
+                                />
+                              ) : (
+                                <RotateCcw
+                                  className="h-3.5 w-3.5"
+                                  aria-hidden="true"
+                                />
+                              ),
+                            onSelect: () => handleRequestToggleStatus(debt),
+                          },
+                          {
+                            id: "delete",
+                            label: t.common.delete,
+                            tone: "danger",
+                            dividerBefore: true,
+                            icon: (
+                              <Trash2
+                                className="h-3.5 w-3.5"
                                 aria-hidden="true"
                               />
-                            ) : (
-                              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                             ),
-                          onSelect: () => handleRequestToggleStatus(debt),
-                        },
-                        {
-                          id: "delete",
-                          label: t.common.delete,
-                          tone: "danger",
-                          dividerBefore: true,
-                          icon: <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />,
-                          onSelect: () => setDeleteTarget(debt),
-                        },
-                      ]}
-                    />
+                            onSelect: () => setDeleteTarget(debt),
+                          },
+                        ]}
+                      />
+                    </div>
                   </div>
-                </div>
-              </article>
-            );
-          })}
-        </div>
-      )}
+                </article>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       <ConfirmDialog

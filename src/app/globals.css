@@ -1,75 +1,170 @@
 @import "tailwindcss";
-@import "@fontsource/newsreader/500.css";
-@import "@fontsource/newsreader/600.css";
-@import "@fontsource/ibm-plex-sans-thai/400.css";
-@import "@fontsource/ibm-plex-sans-thai/500.css";
-@import "@fontsource/ibm-plex-sans-thai/600.css";
-@import "@fontsource/ibm-plex-sans-thai/700.css";
+@import "@fontsource/plus-jakarta-sans/400.css";
+@import "@fontsource/plus-jakarta-sans/500.css";
+@import "@fontsource/plus-jakarta-sans/600.css";
+@import "@fontsource/plus-jakarta-sans/700.css";
+@import "@fontsource/plus-jakarta-sans/800.css";
+@import "@fontsource/anuphan/400.css";
+@import "@fontsource/anuphan/500.css";
+@import "@fontsource/anuphan/600.css";
+@import "@fontsource/anuphan/700.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
   color-scheme: light;
-  --font-serif: "Newsreader", Georgia, "Times New Roman", serif;
-  --font-sans: "IBM Plex Sans Thai", "Segoe UI", "Leelawadee UI", system-ui,
+  --font-display: "Plus Jakarta Sans", "Anuphan", "Segoe UI", system-ui,
     -apple-system, sans-serif;
+  --font-sans: "Plus Jakarta Sans", "Anuphan", "Segoe UI", "Leelawadee UI",
+    system-ui, -apple-system, sans-serif;
 
-  /* Ink, Parchment & Deep Slate-Teal + Warm Ochre (Light) */
-  --bg-canvas: #f7f4ee;
+  /* Cool Porcelain + Crisp Cobalt & Emerald Mint (Light Counterpart) */
+  --bg-canvas: #f2f5fb;
+  --bg-sidebar: #ffffff;
   --bg-surface: #ffffff;
-  --bg-subtle: #efeae0;
-  --border-hairline: #e2dcd0;
-  --border-strong: #c8c0b0;
-  --text-primary: #1a1816;
-  --text-secondary: #4a4640;
-  --text-muted: #5e5951;
-  --accent: #1f5e5b;
-  --accent-hover: #174947;
-  --accent-solid: #1f5e5b;
-  --accent-solid-hover: #174947;
-  --accent-soft: #e3f0ef;
-  --accent-text: #164846;
-  --warn: #a64b0a;
-  --warn-soft: #f9ecdc;
-  --danger: #a62626;
-  --danger-solid: #a62626;
-  --danger-soft: #f9e2e2;
-  --ring-focus: rgba(31, 94, 91, 0.35);
+  --bg-elevated: #ffffff;
+  --bg-subtle: #e9eff8;
+  --bg-input: #f8fafd;
 
-  --chart-primary: #1f5e5b;
-  --chart-secondary: #b45309;
-  --chart-tertiary: #2b5b84;
-  --chart-muted: #78716c;
+  --border-hairline: rgba(15, 23, 42, 0.08);
+  --border-strong: rgba(15, 23, 42, 0.16);
+  --border-highlight: rgba(255, 255, 255, 0.9);
+
+  --text-primary: #0b1220;
+  --text-secondary: #43516b;
+  --text-muted: #66758f;
+
+  /* Primary Interactive: Electric Cobalt */
+  --accent: #2558e8;
+  --accent-hover: #1d49c9;
+  --accent-solid: #2558e8;
+  --accent-solid-hover: #1d49c9;
+  --accent-soft: #e8efff;
+  --accent-text: #1c46bd;
+
+  /* Semantic Payoff Momentum: Freedom Mint */
+  --mint: #0d9468;
+  --mint-bright: #10b981;
+  --mint-soft: #e3f7ef;
+  --mint-text: #096e4d;
+
+  /* Interest Drag & Overdue */
+  --warn: #b45309;
+  --warn-bright: #d97706;
+  --warn-soft: #fef3df;
+  --danger: #dc2626;
+  --danger-solid: #dc2626;
+  --danger-soft: #fee8e8;
+
+  /* Credit Card / Iris Accent */
+  --iris: #6366f1;
+  --iris-soft: #eef0ff;
+  --iris-text: #4338ca;
+
+  --ring-focus: rgba(37, 88, 232, 0.28);
+
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.05),
+    0 10px 28px -12px rgba(15, 23, 42, 0.09);
+  --shadow-card-hover: 0 4px 12px rgba(15, 23, 42, 0.07),
+    0 18px 36px -14px rgba(15, 23, 42, 0.14);
+  --shadow-hero: 0 2px 4px rgba(15, 23, 42, 0.04),
+    0 18px 42px -18px rgba(37, 88, 232, 0.16);
+  --shadow-popover: 0 16px 40px -10px rgba(15, 23, 42, 0.18),
+    0 0 0 1px rgba(15, 23, 42, 0.06);
+
+  --hero-gradient: radial-gradient(
+      110% 120% at 0% 0%,
+      rgba(37, 88, 232, 0.09) 0%,
+      rgba(37, 88, 232, 0) 56%
+    ),
+    radial-gradient(
+      90% 100% at 100% 100%,
+      rgba(13, 148, 104, 0.09) 0%,
+      rgba(13, 148, 104, 0) 58%
+    ),
+    var(--bg-surface);
+
+  --chart-primary: #2558e8;
+  --chart-mint: #0d9468;
+  --chart-secondary: #d97706;
+  --chart-tertiary: #6366f1;
+  --chart-muted: #94a3b8;
 }
 
 .dark {
   color-scheme: dark;
-  /* Warm Obsidian & Ivory Ink + Luminous Slate-Teal + Ochre (Dark) */
-  --bg-canvas: #141311;
-  --bg-surface: #1c1a17;
-  --bg-subtle: #25221e;
-  --border-hairline: #312d27;
-  --border-strong: #4a443b;
-  --text-primary: #f2efe9;
-  --text-secondary: #c4bdb2;
-  --text-muted: #a8a196;
-  --accent: #3d8e89;
-  --accent-hover: #4ba39e;
-  --accent-solid: #1f6e69;
-  --accent-solid-hover: #185955;
-  --accent-soft: #172e2c;
-  --accent-text: #8ad3ce;
-  --warn: #e08e45;
-  --warn-soft: #2e2011;
-  --danger: #e56b6b;
-  --danger-solid: #b83232;
-  --danger-soft: #311717;
-  --ring-focus: rgba(75, 163, 158, 0.45);
 
-  --chart-primary: #5db5b0;
-  --chart-secondary: #e08e45;
-  --chart-tertiary: #6ca6d8;
-  --chart-muted: #9a9389;
+  /* Flagship Dark: Slate-Midnight + Electric Cobalt & Freedom Mint */
+  --bg-canvas: #0b101b;
+  --bg-sidebar: #0f1624;
+  --bg-surface: #131b2c;
+  --bg-elevated: #182236;
+  --bg-subtle: #1c273d;
+  --bg-input: #0e1523;
+
+  --border-hairline: rgba(148, 163, 184, 0.12);
+  --border-strong: rgba(148, 163, 184, 0.24);
+  --border-highlight: rgba(255, 255, 255, 0.075);
+
+  --text-primary: #f1f5fb;
+  --text-secondary: #a9b6cd;
+  --text-muted: #7a8aa6;
+
+  /* Primary Interactive: Electric Cobalt */
+  --accent: #4f7cff;
+  --accent-hover: #648dff;
+  --accent-solid: #3f6ef7;
+  --accent-solid-hover: #537efa;
+  --accent-soft: rgba(79, 124, 255, 0.15);
+  --accent-text: #8eb0ff;
+
+  /* Semantic Payoff Momentum: Freedom Mint */
+  --mint: #2dd4a8;
+  --mint-bright: #34d399;
+  --mint-soft: rgba(45, 212, 168, 0.14);
+  --mint-text: #6ee7c8;
+
+  /* Interest Drag & Overdue */
+  --warn: #f59e0b;
+  --warn-bright: #fbbf24;
+  --warn-soft: rgba(245, 158, 11, 0.14);
+  --danger: #fb7185;
+  --danger-solid: #e11d48;
+  --danger-soft: rgba(251, 113, 133, 0.15);
+
+  /* Credit Card / Iris Accent */
+  --iris: #818cf8;
+  --iris-soft: rgba(129, 140, 248, 0.16);
+  --iris-text: #a5b4fc;
+
+  --ring-focus: rgba(79, 124, 255, 0.36);
+
+  --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 12px 30px -14px rgba(2, 6, 18, 0.72);
+  --shadow-card-hover: inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    0 20px 42px -14px rgba(2, 6, 18, 0.85);
+  --shadow-hero: inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    0 24px 54px -20px rgba(2, 6, 18, 0.9);
+  --shadow-popover: inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 24px 56px -12px rgba(2, 6, 18, 0.9);
+
+  --hero-gradient: radial-gradient(
+      100% 130% at 0% 0%,
+      rgba(79, 124, 255, 0.18) 0%,
+      rgba(79, 124, 255, 0) 56%
+    ),
+    radial-gradient(
+      85% 110% at 100% 100%,
+      rgba(45, 212, 168, 0.14) 0%,
+      rgba(45, 212, 168, 0) 56%
+    ),
+    var(--bg-surface);
+
+  --chart-primary: #5c87ff;
+  --chart-mint: #2dd4a8;
+  --chart-secondary: #f59e0b;
+  --chart-tertiary: #a78bfa;
+  --chart-muted: #64748b;
 }
 
 @layer base {
@@ -78,6 +173,7 @@
     color: var(--text-primary);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
   }
 
@@ -85,6 +181,20 @@
     background-color: var(--bg-canvas);
     color: var(--text-primary);
     min-height: 100vh;
+    background-image: radial-gradient(
+      70% 420px at 55% -120px,
+      rgba(79, 124, 255, 0.07),
+      transparent 75%
+    );
+    background-attachment: fixed;
+  }
+
+  .dark body {
+    background-image: radial-gradient(
+      75% 460px at 52% -140px,
+      rgba(79, 124, 255, 0.14),
+      transparent 72%
+    );
   }
 
   ::selection {
@@ -104,52 +214,99 @@
   }
 }
 
-.font-editorial {
-  font-family: var(--font-sans);
+/* Unified Modern Fintech Typography (No Serif) */
+.font-editorial,
+.font-display {
+  font-family: var(--font-display);
 }
 
-html[lang="en"] .font-editorial {
-  font-family: var(--font-serif), var(--font-sans);
+html[lang="en"] .font-editorial,
+html[lang="en"] .font-display {
+  letter-spacing: -0.02em;
+}
+
+html[lang="th"] .font-editorial,
+html[lang="th"] .font-display {
+  line-height: 1.35;
+  letter-spacing: 0;
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-.ledger-sheet {
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-hairline);
-  border-radius: 0.625rem;
+/* Tactile Surface Hierarchy */
+.fintech-hero {
+  background: var(--hero-gradient);
+  border: 1px solid var(--border-strong);
+  border-radius: 1.25rem;
+  box-shadow: var(--shadow-hero);
 }
 
+.ledger-sheet,
 .surface-card {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-hairline);
-  border-radius: 0.625rem;
+  border-radius: 1rem;
+  box-shadow: var(--shadow-card);
+}
+
+.wallet-card {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: 1.125rem;
+  box-shadow: var(--shadow-card);
+  transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.wallet-card:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-card-hover);
+  transform: translateY(-2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wallet-card {
+    transition: border-color 150ms ease;
+  }
+  .wallet-card:hover {
+    transform: none;
+  }
 }
 
 .surface-subtle {
   background-color: var(--bg-subtle);
   border: 1px solid var(--border-hairline);
-  border-radius: 0.5rem;
+  border-radius: 0.75rem;
 }
 
+/* Tactile Inputs */
 .input-field {
   width: 100%;
-  min-height: 2.5rem;
-  border-radius: 0.45rem;
+  min-height: 2.625rem;
+  border-radius: 0.65rem;
   border: 1px solid var(--border-strong);
-  background-color: var(--bg-surface);
+  background-color: var(--bg-input);
   color: var(--text-primary);
-  padding: 0.5rem 0.75rem;
+  padding: 0.55rem 0.85rem;
   font-size: 0.875rem;
   line-height: 1.4;
-  transition: border-color 150ms ease, box-shadow 150ms ease;
+  transition: border-color 150ms ease, box-shadow 150ms ease,
+    background-color 150ms ease;
+}
+
+.input-field::placeholder {
+  color: var(--text-muted);
 }
 
 .input-field:focus {
   outline: none;
   border-color: var(--accent);
+  background-color: var(--bg-surface);
   box-shadow: 0 0 0 3px var(--ring-focus);
 }
 
@@ -157,30 +314,44 @@ html[lang="en"] .font-editorial {
   border-color: var(--danger);
 }
 
+/* Tactile Buttons */
 .btn-primary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.45rem;
   min-height: 2.5rem;
-  border-radius: 0.45rem;
-  border: 1px solid transparent;
-  background-color: var(--accent-solid);
+  border-radius: 0.65rem;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: linear-gradient(
+    180deg,
+    var(--accent-solid-hover) 0%,
+    var(--accent-solid) 100%
+  );
   color: #ffffff;
   font-size: 0.875rem;
   font-weight: 600;
   line-height: 1.25;
-  padding: 0.5rem 0.95rem;
-  transition: background-color 150ms ease, opacity 150ms ease;
+  padding: 0.55rem 1.05rem;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 6px 16px -6px rgba(37, 88, 232, 0.5);
+  transition: filter 150ms ease, transform 120ms ease, opacity 150ms ease,
+    box-shadow 150ms ease;
   cursor: pointer;
 }
 
 .btn-primary:hover:not(:disabled) {
-  background-color: var(--accent-solid-hover);
+  filter: brightness(1.07);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 10px 22px -8px rgba(79, 124, 255, 0.58);
+}
+
+.btn-primary:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 .btn-primary:disabled {
-  opacity: 0.55;
+  opacity: 0.52;
   cursor: not-allowed;
 }
 
@@ -190,24 +361,63 @@ html[lang="en"] .font-editorial {
   justify-content: center;
   gap: 0.45rem;
   min-height: 2.5rem;
-  border-radius: 0.45rem;
-  background-color: var(--bg-surface);
+  border-radius: 0.65rem;
+  background-color: var(--bg-elevated);
   color: var(--text-primary);
   border: 1px solid var(--border-strong);
   font-size: 0.875rem;
   font-weight: 500;
   line-height: 1.25;
-  padding: 0.5rem 0.9rem;
-  transition: background-color 150ms ease, border-color 150ms ease;
+  padding: 0.55rem 0.95rem;
+  transition: background-color 150ms ease, border-color 150ms ease,
+    transform 120ms ease;
   cursor: pointer;
 }
 
 .btn-secondary:hover:not(:disabled) {
   background-color: var(--bg-subtle);
+  border-color: var(--text-muted);
+}
+
+.btn-secondary:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 .btn-secondary:disabled {
-  opacity: 0.55;
+  opacity: 0.52;
+  cursor: not-allowed;
+}
+
+.btn-mint {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 2.5rem;
+  border-radius: 0.65rem;
+  border: 1px solid rgba(45, 212, 168, 0.35);
+  background-color: var(--mint-soft);
+  color: var(--mint-text);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25;
+  padding: 0.55rem 0.95rem;
+  transition: background-color 150ms ease, border-color 150ms ease,
+    transform 120ms ease;
+  cursor: pointer;
+}
+
+.btn-mint:hover:not(:disabled) {
+  border-color: var(--mint);
+  filter: brightness(1.06);
+}
+
+.btn-mint:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.btn-mint:disabled {
+  opacity: 0.52;
   cursor: not-allowed;
 }
 
@@ -217,31 +427,36 @@ html[lang="en"] .font-editorial {
   justify-content: center;
   gap: 0.45rem;
   min-height: 2.5rem;
-  border-radius: 0.45rem;
-  border: 1px solid transparent;
+  border-radius: 0.65rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
   background-color: var(--danger-solid);
   color: #ffffff;
   font-size: 0.875rem;
   font-weight: 600;
   line-height: 1.25;
-  padding: 0.5rem 0.95rem;
-  transition: opacity 150ms ease;
+  padding: 0.55rem 1rem;
+  transition: filter 150ms ease, transform 120ms ease, opacity 150ms ease;
   cursor: pointer;
+}
+
+.btn-danger:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.btn-danger:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.btn-danger:disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
 }
 
 @media (max-width: 767px) {
   .btn-primary,
   .btn-secondary,
+  .btn-mint,
   .btn-danger {
     min-height: 2.75rem;
   }
-}
-
-.btn-danger:hover:not(:disabled) {
-  opacity: 0.9;
-}
-
-.btn-danger:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
 }

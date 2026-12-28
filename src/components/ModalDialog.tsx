@@ -63,7 +63,6 @@ export function ModalDialog({
     if (!open) return;
     previousFocusRef.current = document.activeElement as HTMLElement | null;
 
-    // Move focus into dialog on open
     const raf = window.requestAnimationFrame(() => {
       const container = dialogRef.current;
       if (!container) return;
@@ -99,12 +98,18 @@ export function ModalDialog({
         const first = focusables[0];
         const last = focusables[focusables.length - 1];
         if (e.shiftKey) {
-          if (document.activeElement === first || !container.contains(document.activeElement)) {
+          if (
+            document.activeElement === first ||
+            !container.contains(document.activeElement)
+          ) {
             e.preventDefault();
             last.focus();
           }
         } else {
-          if (document.activeElement === last || !container.contains(document.activeElement)) {
+          if (
+            document.activeElement === last ||
+            !container.contains(document.activeElement)
+          ) {
             e.preventDefault();
             first.focus();
           }
@@ -128,7 +133,7 @@ export function ModalDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-3 sm:p-4 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#040711]/70 p-3 sm:p-4 backdrop-blur-md"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) requestClose();
       }}
@@ -139,18 +144,26 @@ export function ModalDialog({
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className={`ledger-sheet flex max-h-[92vh] w-full ${maxWidthClass} flex-col overflow-hidden shadow-2xl`}
+        className={`flex max-h-[92vh] w-full ${maxWidthClass} flex-col overflow-hidden rounded-2xl border`}
+        style={{
+          backgroundColor: "var(--bg-surface)",
+          borderColor: "var(--border-strong)",
+          boxShadow: "var(--shadow-popover)",
+        }}
       >
         <div
           className="flex items-start justify-between gap-4 border-b px-5 py-4 sm:px-6"
           style={{ borderColor: "var(--border-hairline)" }}
         >
           <div className="min-w-0">
-            <h2 id={titleId} className="font-editorial text-xl font-semibold tracking-tight">
+            <h2
+              id={titleId}
+              className="font-display text-lg sm:text-xl font-bold tracking-tight"
+            >
               {title}
             </h2>
             {subtitle && (
-              <div className="mt-0.5 text-xs text-[var(--text-secondary)]">
+              <div className="mt-1 text-xs text-[var(--text-secondary)]">
                 {subtitle}
               </div>
             )}
@@ -159,7 +172,7 @@ export function ModalDialog({
             type="button"
             onClick={requestClose}
             aria-label={closeLabel}
-            className="inline-flex h-11 w-11 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-md text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
+            className="inline-flex h-10 w-10 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -185,7 +198,7 @@ export function ModalDialog({
               <button
                 type="button"
                 onClick={() => setConfirmingDiscard(false)}
-                className="btn-secondary !py-1.5 !text-xs"
+                className="btn-secondary !min-h-8 !py-1.5 !text-xs"
               >
                 {discardPrompt.keepLabel}
               </button>
@@ -195,7 +208,7 @@ export function ModalDialog({
                   setConfirmingDiscard(false);
                   onClose();
                 }}
-                className="btn-danger !py-1.5 !text-xs"
+                className="btn-danger !min-h-8 !py-1.5 !text-xs"
               >
                 {discardPrompt.discardLabel}
               </button>
@@ -207,10 +220,10 @@ export function ModalDialog({
 
         {footer && (
           <div
-            className="border-t px-5 py-3.5 sm:px-6"
+            className="border-t px-5 py-4 sm:px-6"
             style={{
               borderColor: "var(--border-hairline)",
-              backgroundColor: "var(--bg-surface)",
+              backgroundColor: "var(--bg-elevated)",
             }}
           >
             {footer}

@@ -29,10 +29,9 @@ export function ActionMenu({
   useEffect(() => {
     if (!open) return;
 
-    // Flip upward if there isn't enough room below the trigger
     const rect = triggerRef.current?.getBoundingClientRect();
     if (rect) {
-      const estimatedHeight = items.length * 40 + 20;
+      const estimatedHeight = items.length * 42 + 20;
       const spaceBelow = window.innerHeight - rect.bottom;
       setOpenUp(spaceBelow < estimatedHeight && rect.top > estimatedHeight);
     }
@@ -103,7 +102,7 @@ export function ActionMenu({
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
-        className="btn-secondary !min-h-11 !min-w-11 md:!min-h-9 md:!min-w-9 !px-2.5 !py-1.5"
+        className="btn-secondary !min-h-10 !min-w-10 md:!min-h-9 md:!min-w-9 !px-2.5 !py-1.5"
       >
         <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
       </button>
@@ -114,9 +113,14 @@ export function ActionMenu({
           ref={menuRef}
           role="menu"
           aria-label={label}
-          className={`ledger-sheet absolute right-0 z-40 w-48 py-1.5 shadow-xl ${
-            openUp ? "bottom-full mb-1.5" : "top-full mt-1.5"
+          className={`absolute right-0 z-40 w-48 rounded-xl border p-1.5 ${
+            openUp ? "bottom-full mb-2" : "top-full mt-2"
           }`}
+          style={{
+            backgroundColor: "var(--bg-elevated)",
+            borderColor: "var(--border-strong)",
+            boxShadow: "var(--shadow-popover)",
+          }}
         >
           {items.map((item) => (
             <div key={item.id}>
@@ -133,7 +137,7 @@ export function ActionMenu({
                   setOpen(false);
                   item.onSelect();
                 }}
-                className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-xs font-medium hover:bg-[var(--bg-subtle)] focus:bg-[var(--bg-subtle)] focus:outline-none cursor-pointer"
+                className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium hover:bg-[var(--bg-subtle)] focus:bg-[var(--bg-subtle)] focus:outline-none cursor-pointer transition-colors"
                 style={
                   item.tone === "danger"
                     ? { color: "var(--danger)" }

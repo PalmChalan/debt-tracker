@@ -9,10 +9,10 @@ export default async function NotFound() {
 
   return (
     <div className="ledger-sheet mx-auto max-w-lg p-8 text-center space-y-4">
-      <div className="text-sm font-semibold tabular-nums text-[var(--text-muted)]">
+      <div className="inline-flex rounded-full px-3 py-1 text-xs font-bold tabular-nums bg-[var(--bg-subtle)] text-[var(--text-muted)]">
         404
       </div>
-      <h1 className="font-editorial text-xl font-semibold">
+      <h1 className="font-display text-xl font-bold">
         {t.common.notFoundTitle}
       </h1>
       <p className="text-sm text-[var(--text-secondary)]">

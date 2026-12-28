@@ -285,8 +285,11 @@ export function LogPaymentModal({
                 ?.focus();
             }
           }}
-          className="grid grid-cols-2 gap-1.5 rounded-md p-1"
-          style={{ backgroundColor: "var(--bg-subtle)" }}
+          className="grid grid-cols-2 gap-1.5 rounded-xl p-1 border"
+          style={{
+            backgroundColor: "var(--bg-subtle)",
+            borderColor: "var(--border-hairline)",
+          }}
         >
           <button
             id={regularTabId}
@@ -296,7 +299,7 @@ export function LogPaymentModal({
             aria-controls={payPanelId}
             tabIndex={kind === "regular" ? 0 : -1}
             onClick={() => setKind("regular")}
-            className="min-h-11 md:min-h-9 rounded px-3 py-1.5 text-sm font-medium transition-colors cursor-pointer"
+            className="min-h-10 md:min-h-9 rounded-lg px-3 py-1.5 text-sm font-semibold transition-all cursor-pointer"
             style={{
               backgroundColor:
                 kind === "regular" ? "var(--bg-surface)" : "transparent",
@@ -316,13 +319,13 @@ export function LogPaymentModal({
             aria-controls={payPanelId}
             tabIndex={kind === "extra_lump_sum" ? 0 : -1}
             onClick={() => setKind("extra_lump_sum")}
-            className="min-h-11 md:min-h-9 rounded px-3 py-1.5 text-sm font-medium transition-colors cursor-pointer"
+            className="min-h-10 md:min-h-9 rounded-lg px-3 py-1.5 text-sm font-semibold transition-all cursor-pointer"
             style={{
               backgroundColor:
                 kind === "extra_lump_sum" ? "var(--bg-surface)" : "transparent",
               color:
                 kind === "extra_lump_sum"
-                  ? "var(--accent-text)"
+                  ? "var(--mint-text)"
                   : "var(--text-secondary)",
             }}
           >
@@ -412,8 +415,8 @@ export function LogPaymentModal({
             <div>
               <label
                 htmlFor={extraAmtId}
-                className="mb-1.5 block text-sm font-medium"
-                style={{ color: "var(--accent-text)" }}
+                className="mb-1.5 block text-sm font-semibold"
+                style={{ color: "var(--mint-text)" }}
               >
                 {pm.extraAmount} ({currency.symbol})
               </label>
@@ -433,8 +436,8 @@ export function LogPaymentModal({
           <div>
             <label
               htmlFor={extraAmtId}
-              className="mb-1.5 block text-sm font-medium"
-              style={{ color: "var(--accent-text)" }}
+              className="mb-1.5 block text-sm font-semibold"
+              style={{ color: "var(--mint-text)" }}
             >
               {pm.lumpSumAmount} ({currency.symbol}) *
             </label>
@@ -517,7 +520,7 @@ export function LogPaymentModal({
         {preview && preview.totalMinor > 0 && (
           <div className="surface-subtle p-4 space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wide text-[var(--text-secondary)]">
+              <span className="text-xs font-semibold text-[var(--text-secondary)]">
                 {pm.liveBreakdown}
               </span>
               <span className="text-sm font-bold tabular-nums">
@@ -532,7 +535,7 @@ export function LogPaymentModal({
                   {pm.interestPaid}
                 </div>
                 <div
-                  className="mt-0.5 text-sm font-semibold tabular-nums"
+                  className="mt-0.5 text-sm font-bold tabular-nums"
                   style={{ color: "var(--warn)" }}
                 >
                   {formatMoney(preview.split.interestPortion, currencyCode)}
@@ -542,7 +545,7 @@ export function LogPaymentModal({
                 <div className="text-xs text-[var(--text-muted)]">
                   {pm.regularPrincipal}
                 </div>
-                <div className="mt-0.5 text-sm font-semibold tabular-nums">
+                <div className="mt-0.5 text-sm font-bold tabular-nums">
                   {formatMoney(preview.split.principalPortion, currencyCode)}
                 </div>
               </div>
@@ -551,8 +554,8 @@ export function LogPaymentModal({
                   {pm.excessPrincipal}
                 </div>
                 <div
-                  className="mt-0.5 text-sm font-semibold tabular-nums"
-                  style={{ color: "var(--accent-text)" }}
+                  className="mt-0.5 text-sm font-bold tabular-nums"
+                  style={{ color: "var(--mint-text)" }}
                 >
                   +{formatMoney(preview.split.extraPrincipal, currencyCode)}
                 </div>
@@ -561,7 +564,7 @@ export function LogPaymentModal({
                 <div className="text-xs text-[var(--text-muted)]">
                   {pm.newRemainingBalance}
                 </div>
-                <div className="mt-0.5 text-sm font-bold tabular-nums">
+                <div className="mt-0.5 text-sm font-extrabold tabular-nums">
                   {formatMoney(preview.split.balanceAfter, currencyCode)}
                 </div>
               </div>
@@ -571,7 +574,7 @@ export function LogPaymentModal({
               debt.currentBalance + preview.split.interestPortion && (
               <div
                 role="status"
-                className="flex items-center gap-2 rounded-md px-3 py-2 text-xs font-medium"
+                className="flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-semibold"
                 style={{
                   backgroundColor: "var(--warn-soft)",
                   color: "var(--warn)",
@@ -584,10 +587,10 @@ export function LogPaymentModal({
 
             {preview.split.balanceAfter === 0 ? (
               <div
-                className="flex items-center gap-2 rounded-md px-3 py-2 text-xs font-semibold"
+                className="flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-semibold"
                 style={{
-                  backgroundColor: "var(--accent-soft)",
-                  color: "var(--accent-text)",
+                  backgroundColor: "var(--mint-soft)",
+                  color: "var(--mint-text)",
                 }}
               >
                 <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -599,10 +602,10 @@ export function LogPaymentModal({
                 preview.extraSavings.monthsSaved > 0 ||
                 preview.extraSavings.monthlyInterestSaved > 0) && (
                 <div
-                  className="flex items-center gap-2 rounded-md px-3 py-2 text-xs font-medium"
+                  className="flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-semibold"
                   style={{
-                    backgroundColor: "var(--accent-soft)",
-                    color: "var(--accent-text)",
+                    backgroundColor: "var(--mint-soft)",
+                    color: "var(--mint-text)",
                   }}
                 >
                   <ArrowDownRight className="h-4 w-4 shrink-0" aria-hidden="true" />
