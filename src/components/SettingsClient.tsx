@@ -17,8 +17,10 @@ import type {
   Language,
   ThemeMode,
 } from "@/db/schema";
+import { HoldConfirmButton } from "@/components/HoldConfirmButton";
 import { MEMBER_COLORS, MemberBadge } from "@/components/MemberBadge";
 import { ConfirmDialog } from "@/components/ModalDialog";
+import { SegmentedControl } from "@/components/SegmentedControl";
 import { useToast } from "@/components/ToastProvider";
 import {
   createMemberAction,
@@ -211,42 +213,25 @@ export function SettingsClient({
             <span className="mb-1.5 block text-sm font-semibold">
               {st.languageLabel}
             </span>
-            <div
-              className="grid grid-cols-2 gap-1.5 rounded-xl p-1 border"
-              style={{
-                backgroundColor: "var(--bg-subtle)",
-                borderColor: "var(--border-hairline)",
-              }}
-              role="group"
-              aria-label={st.languageLabel}
-            >
-              {(["en", "th"] as const).map((code) => (
-                <button
-                  key={code}
-                  type="button"
-                  aria-pressed={settings.language === code}
-                  disabled={isPending}
-                  onClick={() => handleSettingChange({ language: code })}
-                  className="min-h-9 rounded-lg px-3 py-1.5 text-sm font-semibold transition-all cursor-pointer"
-                  style={{
-                    backgroundColor:
-                      settings.language === code
-                        ? "var(--bg-surface)"
-                        : "transparent",
-                    color:
-                      settings.language === code
-                        ? "var(--accent-text)"
-                        : "var(--text-secondary)",
-                    boxShadow:
-                      settings.language === code
-                        ? "0 1px 4px rgba(0,0,0,0.16)"
-                        : "none",
-                  }}
-                >
-                  {code === "en" ? "English" : "ภาษาไทย"}
-                </button>
-              ))}
-            </div>
+            <SegmentedControl
+              ariaLabel={st.languageLabel}
+              value={settings.language}
+              disabled={isPending}
+              fullWidth
+              onChange={(code) => handleSettingChange({ language: code })}
+              options={[
+                {
+                  value: "en",
+                  label: "English",
+                  activeTextColor: "var(--accent-text)",
+                },
+                {
+                  value: "th",
+                  label: "ภาษาไทย",
+                  activeTextColor: "var(--accent-text)",
+                },
+              ]}
+            />
           </div>
 
           <div>
@@ -365,7 +350,7 @@ export function SettingsClient({
                     aria-pressed={newMemberColor === c.key}
                     onClick={() => setNewMemberColor(c.key)}
                     aria-label={colorLabel}
-                    className="flex h-10 w-10 md:h-9 md:w-9 items-center justify-center rounded-full border cursor-pointer transition-transform hover:scale-105"
+                    className="swatch-btn flex h-10 w-10 md:h-9 md:w-9 items-center justify-center rounded-full border cursor-pointer"
                     style={{
                       borderColor:
                         newMemberColor === c.key
@@ -450,14 +435,19 @@ export function SettingsClient({
                 <Download className="h-3.5 w-3.5" aria-hidden="true" />
                 {st.downloadCurrentFirst}
               </a>
-              <button
-                type="button"
+              <HoldConfirmButton
+                label={
+                  lang === "th"
+                    ? "กดค้างเพื่อนำเข้าทับข้อมูล"
+                    : "Hold to overwrite data"
+                }
+                holdingLabel={
+                  lang === "th" ? "กำลังนำเข้า..." : "Keep holding..."
+                }
                 disabled={isPending}
-                onClick={handleConfirmImport}
-                className="btn-danger !min-h-9 !text-xs"
-              >
-                {st.importConfirmBtn}
-              </button>
+                onConfirm={handleConfirmImport}
+                className="!min-h-9 !text-xs !px-3.5"
+              />
               <button
                 type="button"
                 onClick={() => setBackupPreview(null)}

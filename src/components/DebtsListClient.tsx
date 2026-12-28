@@ -28,6 +28,7 @@ import { DebtFormModal } from "@/components/DebtFormModal";
 import { LogPaymentModal } from "@/components/LogPaymentModal";
 import { MemberBadge } from "@/components/MemberBadge";
 import { ConfirmDialog } from "@/components/ModalDialog";
+import { SegmentedControl } from "@/components/SegmentedControl";
 import { useToast } from "@/components/ToastProvider";
 import { DEBT_TYPE_VISUALS } from "@/components/debtVisuals";
 import { deleteDebtAction, markDebtStatusAction } from "@/lib/actions/debts";
@@ -242,82 +243,28 @@ export function DebtsListClient({
 
       {/* Tabs + Search / Filter / Sort Bar */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div
+        <SegmentedControl
           role="tablist"
-          aria-label={t.debts.title}
-          onKeyDown={(e) => {
-            if (
-              e.key === "ArrowRight" ||
-              e.key === "ArrowLeft" ||
-              e.key === "Home" ||
-              e.key === "End"
-            ) {
-              e.preventDefault();
-              const next =
-                e.key === "Home"
-                  ? "active"
-                  : e.key === "End"
-                    ? "paid_off"
-                    : tab === "active"
-                      ? "paid_off"
-                      : "active";
-              setTab(next);
-              document
-                .getElementById(next === "active" ? activeTabId : paidOffTabId)
-                ?.focus();
-            }
-          }}
-          className="inline-flex rounded-xl p-1 self-start border"
-          style={{
-            backgroundColor: "var(--bg-subtle)",
-            borderColor: "var(--border-hairline)",
-          }}
-        >
-          <button
-            id={activeTabId}
-            type="button"
-            role="tab"
-            aria-selected={tab === "active"}
-            aria-controls={panelId}
-            tabIndex={tab === "active" ? 0 : -1}
-            onClick={() => setTab("active")}
-            className="min-h-10 md:min-h-9 rounded-lg px-4 py-1.5 text-sm font-semibold transition-all cursor-pointer"
-            style={{
-              backgroundColor:
-                tab === "active" ? "var(--bg-surface)" : "transparent",
-              color:
-                tab === "active"
-                  ? "var(--text-primary)"
-                  : "var(--text-secondary)",
-              boxShadow:
-                tab === "active" ? "0 1px 4px rgba(0,0,0,0.16)" : "none",
-            }}
-          >
-            {t.debts.activeTab} ({activeCount})
-          </button>
-          <button
-            id={paidOffTabId}
-            type="button"
-            role="tab"
-            aria-selected={tab === "paid_off"}
-            aria-controls={panelId}
-            tabIndex={tab === "paid_off" ? 0 : -1}
-            onClick={() => setTab("paid_off")}
-            className="min-h-10 md:min-h-9 rounded-lg px-4 py-1.5 text-sm font-semibold transition-all cursor-pointer"
-            style={{
-              backgroundColor:
-                tab === "paid_off" ? "var(--bg-surface)" : "transparent",
-              color:
-                tab === "paid_off"
-                  ? "var(--mint-text)"
-                  : "var(--text-secondary)",
-              boxShadow:
-                tab === "paid_off" ? "0 1px 4px rgba(0,0,0,0.16)" : "none",
-            }}
-          >
-            {t.debts.paidOffTab} ({paidOffCount})
-          </button>
-        </div>
+          ariaLabel={t.debts.title}
+          value={tab}
+          onChange={setTab}
+          className="self-start"
+          options={[
+            {
+              value: "active",
+              id: activeTabId,
+              ariaControls: panelId,
+              label: `${t.debts.activeTab} (${activeCount})`,
+            },
+            {
+              value: "paid_off",
+              id: paidOffTabId,
+              ariaControls: panelId,
+              activeTextColor: "var(--mint-text)",
+              label: `${t.debts.paidOffTab} (${paidOffCount})`,
+            },
+          ]}
+        />
 
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
           <div className="relative w-full sm:w-56">
@@ -625,9 +572,9 @@ export function DebtsListClient({
                           style={{ backgroundColor: "var(--bg-subtle)" }}
                         >
                           <div
-                            className="h-full rounded-full transition-all duration-300"
+                            className="progress-fill h-full w-full rounded-full"
                             style={{
-                              width: `${paidPct}%`,
+                              transform: `scaleX(${paidPct / 100})`,
                               background:
                                 "linear-gradient(90deg, var(--accent) 0%, var(--mint) 100%)",
                             }}
@@ -739,9 +686,13 @@ export function DebtsListClient({
             </>
           ) : null
         }
-        confirmLabel={t.common.delete}
+        confirmLabel={
+          lang === "th" ? "กดค้างเพื่อลบ" : "Hold to delete"
+        }
+        holdingLabel={lang === "th" ? "กำลังลบ..." : "Keep holding..."}
         cancelLabel={t.common.cancel}
         tone="danger"
+        holdToConfirm
         pending={isPending}
       />
 

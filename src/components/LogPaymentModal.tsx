@@ -10,7 +10,9 @@ import {
   ChevronUp,
 } from "lucide-react";
 import type { DebtRow, Language, PaymentKind } from "@/db/schema";
+import { CollapsiblePanel } from "@/components/CollapsiblePanel";
 import { ModalDialog } from "@/components/ModalDialog";
+import { SegmentedControl } from "@/components/SegmentedControl";
 import { useToast } from "@/components/ToastProvider";
 import { deletePaymentAction, logPaymentAction } from "@/lib/actions/debts";
 import {
@@ -260,78 +262,28 @@ export function LogPaymentModal({
         noValidate
       >
         {/* Switch between Monthly Payment (+ optional excess) and Standalone Extra Lump Sum */}
-        <div
+        <SegmentedControl
           role="tablist"
-          aria-label={t.a11y.paymentType}
-          onKeyDown={(e) => {
-            if (
-              e.key === "ArrowLeft" ||
-              e.key === "ArrowRight" ||
-              e.key === "Home" ||
-              e.key === "End"
-            ) {
-              e.preventDefault();
-              const next =
-                e.key === "Home"
-                  ? "regular"
-                  : e.key === "End"
-                    ? "extra_lump_sum"
-                    : kind === "regular"
-                      ? "extra_lump_sum"
-                      : "regular";
-              setKind(next);
-              document
-                .getElementById(next === "regular" ? regularTabId : extraTabId)
-                ?.focus();
-            }
-          }}
-          className="grid grid-cols-2 gap-1.5 rounded-xl p-1 border"
-          style={{
-            backgroundColor: "var(--bg-subtle)",
-            borderColor: "var(--border-hairline)",
-          }}
-        >
-          <button
-            id={regularTabId}
-            type="button"
-            role="tab"
-            aria-selected={kind === "regular"}
-            aria-controls={payPanelId}
-            tabIndex={kind === "regular" ? 0 : -1}
-            onClick={() => setKind("regular")}
-            className="min-h-10 md:min-h-9 rounded-lg px-3 py-1.5 text-sm font-semibold transition-all cursor-pointer"
-            style={{
-              backgroundColor:
-                kind === "regular" ? "var(--bg-surface)" : "transparent",
-              color:
-                kind === "regular"
-                  ? "var(--text-primary)"
-                  : "var(--text-secondary)",
-            }}
-          >
-            {t.debtDetail.logMonthlyPayment}
-          </button>
-          <button
-            id={extraTabId}
-            type="button"
-            role="tab"
-            aria-selected={kind === "extra_lump_sum"}
-            aria-controls={payPanelId}
-            tabIndex={kind === "extra_lump_sum" ? 0 : -1}
-            onClick={() => setKind("extra_lump_sum")}
-            className="min-h-10 md:min-h-9 rounded-lg px-3 py-1.5 text-sm font-semibold transition-all cursor-pointer"
-            style={{
-              backgroundColor:
-                kind === "extra_lump_sum" ? "var(--bg-surface)" : "transparent",
-              color:
-                kind === "extra_lump_sum"
-                  ? "var(--mint-text)"
-                  : "var(--text-secondary)",
-            }}
-          >
-            {t.debtDetail.payExtraLumpSum}
-          </button>
-        </div>
+          ariaLabel={t.a11y.paymentType}
+          value={kind}
+          onChange={setKind}
+          fullWidth
+          options={[
+            {
+              value: "regular",
+              id: regularTabId,
+              ariaControls: payPanelId,
+              label: t.debtDetail.logMonthlyPayment,
+            },
+            {
+              value: "extra_lump_sum",
+              id: extraTabId,
+              ariaControls: payPanelId,
+              activeTextColor: "var(--mint-text)",
+              label: t.debtDetail.payExtraLumpSum,
+            },
+          ]}
+        />
 
         <div
           id={payPanelId}
@@ -486,7 +438,7 @@ export function LogPaymentModal({
               )}
               {t.debtDetail.adjustBankStatement}
             </button>
-            {showInterestOverride && (
+            <CollapsiblePanel open={showInterestOverride}>
               <div className="mt-2">
                 <label
                   htmlFor={customIntId}
@@ -512,7 +464,7 @@ export function LogPaymentModal({
                   {pm.overrideInterestHint}
                 </p>
               </div>
-            )}
+            </CollapsiblePanel>
           </div>
         )}
 

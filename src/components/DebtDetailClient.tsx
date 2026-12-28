@@ -30,10 +30,12 @@ import type {
 } from "@/db/schema";
 import { ActionMenu } from "@/components/ActionMenu";
 import { AdjustBalanceModal } from "@/components/AdjustBalanceModal";
+import { CollapsiblePanel } from "@/components/CollapsiblePanel";
 import { DebtFormModal } from "@/components/DebtFormModal";
 import { LogPaymentModal } from "@/components/LogPaymentModal";
 import { MemberBadge } from "@/components/MemberBadge";
 import { ConfirmDialog } from "@/components/ModalDialog";
+import { SegmentedControl } from "@/components/SegmentedControl";
 import { useToast } from "@/components/ToastProvider";
 import { DEBT_TYPE_VISUALS } from "@/components/debtVisuals";
 import {
@@ -473,9 +475,9 @@ export function DebtDetailClient({
               style={{ backgroundColor: "var(--bg-subtle)" }}
             >
               <div
-                className="h-full rounded-full transition-all duration-300"
+                className="progress-fill h-full w-full rounded-full"
                 style={{
-                  width: `${paidPct}%`,
+                  transform: `scaleX(${paidPct / 100})`,
                   background:
                     "linear-gradient(90deg, var(--accent) 0%, var(--mint) 100%)",
                 }}
@@ -585,8 +587,8 @@ export function DebtDetailClient({
             </div>
           </div>
 
-          {simExpanded && (
-            <>
+          <CollapsiblePanel open={simExpanded}>
+            <div className="space-y-5 pt-1">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                   <label
@@ -611,7 +613,7 @@ export function DebtDetailClient({
                         key={preset}
                         type="button"
                         onClick={() => setOneTimeExtraInput(String(preset))}
-                        className="min-h-9 rounded-full border px-3 py-1 text-xs font-semibold tabular-nums transition-colors hover:bg-[var(--bg-subtle)] cursor-pointer"
+                        className="pressable min-h-9 rounded-full border px-3 py-1 text-xs font-semibold tabular-nums hover:bg-[var(--bg-subtle)] cursor-pointer"
                         style={{
                           borderColor: "var(--border-strong)",
                           color: "var(--text-secondary)",
@@ -647,7 +649,7 @@ export function DebtDetailClient({
                         key={preset}
                         type="button"
                         onClick={() => setRecurringExtraInput(String(preset))}
-                        className="min-h-9 rounded-full border px-3 py-1 text-xs font-semibold tabular-nums transition-colors hover:bg-[var(--bg-subtle)] cursor-pointer"
+                        className="pressable min-h-9 rounded-full border px-3 py-1 text-xs font-semibold tabular-nums hover:bg-[var(--bg-subtle)] cursor-pointer"
                         style={{
                           borderColor: "var(--border-strong)",
                           color: "var(--text-secondary)",
@@ -853,8 +855,8 @@ export function DebtDetailClient({
                   </div>
                 )}
               </div>
-            </>
-          )}
+            </div>
+          </CollapsiblePanel>
         </section>
       )}
 
@@ -868,107 +870,34 @@ export function DebtDetailClient({
             {dd.scheduleTitle}
           </h2>
 
-          <div
+          <SegmentedControl
             role="tablist"
-            aria-label={dd.scheduleTitle}
-            onKeyDown={(e) => {
-              const order: Array<"projected" | "history" | "adjustments"> = [
-                "projected",
-                "history",
-                "adjustments",
-              ];
-              const idMap = {
-                projected: projectedTabId,
-                history: historyTabId,
-                adjustments: adjustmentsTabId,
-              };
-              const idx = order.indexOf(scheduleTab);
-              let next: "projected" | "history" | "adjustments" | null = null;
-              if (e.key === "ArrowRight")
-                next = order[(idx + 1) % order.length];
-              else if (e.key === "ArrowLeft")
-                next = order[(idx - 1 + order.length) % order.length];
-              else if (e.key === "Home") next = order[0];
-              else if (e.key === "End") next = order[order.length - 1];
-              if (next) {
-                e.preventDefault();
-                setScheduleTab(next);
-                document.getElementById(idMap[next])?.focus();
-              }
-            }}
-            className="inline-flex flex-wrap rounded-xl p-1 self-start border"
-            style={{
-              backgroundColor: "var(--bg-subtle)",
-              borderColor: "var(--border-hairline)",
-            }}
-          >
-            <button
-              id={projectedTabId}
-              type="button"
-              role="tab"
-              aria-selected={scheduleTab === "projected"}
-              aria-controls={schedulePanelId}
-              tabIndex={scheduleTab === "projected" ? 0 : -1}
-              onClick={() => setScheduleTab("projected")}
-              className="min-h-9 md:min-h-8 rounded-lg px-3 py-1 text-xs font-semibold transition-all cursor-pointer"
-              style={{
-                backgroundColor:
-                  scheduleTab === "projected"
-                    ? "var(--bg-surface)"
-                    : "transparent",
-                color:
-                  scheduleTab === "projected"
-                    ? "var(--text-primary)"
-                    : "var(--text-secondary)",
-              }}
-            >
-              {dd.projectedTab} ({activeRows.length})
-            </button>
-            <button
-              id={historyTabId}
-              type="button"
-              role="tab"
-              aria-selected={scheduleTab === "history"}
-              aria-controls={schedulePanelId}
-              tabIndex={scheduleTab === "history" ? 0 : -1}
-              onClick={() => setScheduleTab("history")}
-              className="min-h-9 md:min-h-8 rounded-lg px-3 py-1 text-xs font-semibold transition-all cursor-pointer"
-              style={{
-                backgroundColor:
-                  scheduleTab === "history"
-                    ? "var(--bg-surface)"
-                    : "transparent",
-                color:
-                  scheduleTab === "history"
-                    ? "var(--text-primary)"
-                    : "var(--text-secondary)",
-              }}
-            >
-              {dd.historyTab} ({payments.length})
-            </button>
-            <button
-              id={adjustmentsTabId}
-              type="button"
-              role="tab"
-              aria-selected={scheduleTab === "adjustments"}
-              aria-controls={schedulePanelId}
-              tabIndex={scheduleTab === "adjustments" ? 0 : -1}
-              onClick={() => setScheduleTab("adjustments")}
-              className="min-h-9 md:min-h-8 rounded-lg px-3 py-1 text-xs font-semibold transition-all cursor-pointer"
-              style={{
-                backgroundColor:
-                  scheduleTab === "adjustments"
-                    ? "var(--bg-surface)"
-                    : "transparent",
-                color:
-                  scheduleTab === "adjustments"
-                    ? "var(--text-primary)"
-                    : "var(--text-secondary)",
-              }}
-            >
-              {dd.adjustmentsTab} ({adjustments.length})
-            </button>
-          </div>
+            ariaLabel={dd.scheduleTitle}
+            size="sm"
+            value={scheduleTab}
+            onChange={setScheduleTab}
+            className="self-start"
+            options={[
+              {
+                value: "projected",
+                id: projectedTabId,
+                ariaControls: schedulePanelId,
+                label: `${dd.projectedTab} (${activeRows.length})`,
+              },
+              {
+                value: "history",
+                id: historyTabId,
+                ariaControls: schedulePanelId,
+                label: `${dd.historyTab} (${payments.length})`,
+              },
+              {
+                value: "adjustments",
+                id: adjustmentsTabId,
+                ariaControls: schedulePanelId,
+                label: `${dd.adjustmentsTab} (${adjustments.length})`,
+              },
+            ]}
+          />
         </div>
 
         <div
@@ -1562,9 +1491,11 @@ export function DebtDetailClient({
             {t.debts.deleteConfirmBody}
           </>
         }
-        confirmLabel={t.common.delete}
+        confirmLabel={lang === "th" ? "กดค้างเพื่อลบ" : "Hold to delete"}
+        holdingLabel={lang === "th" ? "กำลังลบ..." : "Keep holding..."}
         cancelLabel={t.common.cancel}
         tone="danger"
+        holdToConfirm
         pending={isPending}
       />
 

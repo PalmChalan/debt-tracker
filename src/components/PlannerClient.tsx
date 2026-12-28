@@ -445,7 +445,7 @@ export function PlannerClient({
               type="button"
               aria-pressed={selected}
               onClick={() => setSelectedStrategy(key)}
-              className="wallet-card p-5 text-left cursor-pointer flex flex-col justify-between"
+              className="interactive-card p-5 text-left cursor-pointer flex flex-col justify-between"
               style={{
                 borderColor: selected
                   ? "var(--accent)"
@@ -789,7 +789,7 @@ export function PlannerClient({
                   </div>
                   <Link
                     href={`/debts/${m.debtId}`}
-                    className="inline-flex min-h-8 items-center rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors hover:bg-[var(--bg-subtle)] no-underline"
+                    className="pressable inline-flex min-h-8 items-center rounded-lg border px-2.5 py-1 text-xs font-semibold hover:bg-[var(--bg-subtle)] no-underline"
                     style={{
                       borderColor: "var(--border-strong)",
                       color: "var(--accent-text)",

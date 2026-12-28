@@ -399,7 +399,7 @@ export function DashboardClient({
             type="button"
             aria-pressed={selectedMemberId === "all"}
             onClick={() => setSelectedMemberId("all")}
-            className="min-h-10 md:min-h-9 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all cursor-pointer"
+            className="pressable min-h-10 md:min-h-9 rounded-full border px-3.5 py-1.5 text-xs font-semibold cursor-pointer"
             style={{
               backgroundColor:
                 selectedMemberId === "all"
@@ -425,7 +425,7 @@ export function DashboardClient({
                 type="button"
                 aria-pressed={active}
                 onClick={() => setSelectedMemberId(m.id)}
-                className="min-h-10 md:min-h-9 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all cursor-pointer"
+                className="pressable min-h-10 md:min-h-9 rounded-full border px-3.5 py-1.5 text-xs font-semibold cursor-pointer"
                 style={{
                   backgroundColor: active
                     ? "var(--accent-solid)"
@@ -445,7 +445,7 @@ export function DashboardClient({
               type="button"
               aria-pressed={selectedMemberId === "unassigned"}
               onClick={() => setSelectedMemberId("unassigned")}
-              className="min-h-10 md:min-h-9 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all cursor-pointer"
+              className="pressable min-h-10 md:min-h-9 rounded-full border px-3.5 py-1.5 text-xs font-semibold cursor-pointer"
               style={{
                 backgroundColor:
                   selectedMemberId === "unassigned"
@@ -603,7 +603,7 @@ export function DashboardClient({
                       strokeDasharray={ringCircumference}
                       strokeDashoffset={ringOffset}
                       style={{
-                        transition: "stroke-dashoffset 450ms ease",
+                        transition: "stroke-dashoffset 420ms var(--ease-out)",
                       }}
                     />
                   </svg>
@@ -728,30 +728,21 @@ export function DashboardClient({
                     </span>
                   </div>
 
-                  <div className="flex h-3 w-full overflow-hidden rounded-full bg-[var(--bg-surface)] p-0.5 gap-0.5">
+                  <div
+                    className="relative h-3 w-full overflow-hidden rounded-full"
+                    style={{
+                      backgroundColor:
+                        summary.interestSharePct > 0
+                          ? "var(--warn)"
+                          : "var(--bg-surface)",
+                    }}
+                  >
                     {summary.principalSharePct > 0 && (
                       <div
-                        className="h-full rounded-l-full transition-all duration-300"
+                        className="progress-fill h-full w-full"
                         style={{
-                          width: `${summary.principalSharePct}%`,
+                          transform: `scaleX(${summary.principalSharePct / 100})`,
                           backgroundColor: "var(--mint)",
-                          borderRadius:
-                            summary.interestSharePct === 0
-                              ? "9999px"
-                              : undefined,
-                        }}
-                      />
-                    )}
-                    {summary.interestSharePct > 0 && (
-                      <div
-                        className="h-full rounded-r-full transition-all duration-300"
-                        style={{
-                          width: `${summary.interestSharePct}%`,
-                          backgroundColor: "var(--warn)",
-                          borderRadius:
-                            summary.principalSharePct === 0
-                              ? "9999px"
-                              : undefined,
                         }}
                       />
                     )}
@@ -808,7 +799,7 @@ export function DashboardClient({
                       ? `/debts/${summary.firstOdDebt.id}`
                       : "/planner"
                   }
-                  className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors no-underline"
+                  className="pressable inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold no-underline"
                   style={{
                     backgroundColor: "var(--accent-soft)",
                     color: "var(--accent-text)",
@@ -1233,7 +1224,7 @@ export function DashboardClient({
                 </div>
                 <Link
                   href="/planner"
-                  className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors no-underline self-start sm:self-auto"
+                  className="pressable inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold no-underline self-start sm:self-auto"
                   style={{
                     backgroundColor: "var(--accent-soft)",
                     color: "var(--accent-text)",

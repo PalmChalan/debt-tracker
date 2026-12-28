@@ -11,6 +11,7 @@ import {
   Landmark,
   Percent,
 } from "lucide-react";
+import { CollapsiblePanel } from "@/components/CollapsiblePanel";
 import { DEBT_TYPE_VISUALS } from "@/components/debtVisuals";
 import {
   DEBT_CATEGORIES,
@@ -522,7 +523,7 @@ export function DebtFormModal({
                   type="button"
                   aria-pressed={selected}
                   onClick={() => handleDebtTypeChange(dt)}
-                  className="rounded-xl border p-3.5 text-left transition-all cursor-pointer flex items-start gap-3"
+                  className="pressable rounded-xl border p-3.5 text-left cursor-pointer flex items-start gap-3"
                   style={{
                     borderColor: selected
                       ? visual.accentColor
@@ -737,7 +738,7 @@ export function DebtFormModal({
                   type="button"
                   aria-pressed={minType === "percent_of_balance"}
                   onClick={() => setMinType("percent_of_balance")}
-                  className="rounded-md border px-3 py-1.5 text-sm font-medium cursor-pointer"
+                  className="pressable rounded-lg border px-3 py-1.5 text-sm font-medium cursor-pointer"
                   style={{
                     borderColor:
                       minType === "percent_of_balance"
@@ -759,7 +760,7 @@ export function DebtFormModal({
                   type="button"
                   aria-pressed={minType === "fixed"}
                   onClick={() => setMinType("fixed")}
-                  className="rounded-md border px-3 py-1.5 text-sm font-medium cursor-pointer"
+                  className="pressable rounded-lg border px-3 py-1.5 text-sm font-medium cursor-pointer"
                   style={{
                     borderColor:
                       minType === "fixed"
@@ -911,7 +912,7 @@ export function DebtFormModal({
             {t.common.moreDetails}
           </button>
 
-          {showMore && (
+          <CollapsiblePanel open={showMore}>
             <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label htmlFor={origBalId} className="mb-1.5 block text-sm font-medium">
@@ -960,7 +961,7 @@ export function DebtFormModal({
                 />
               </div>
             </div>
-          )}
+          </CollapsiblePanel>
         </div>
       </form>
     </ModalDialog>

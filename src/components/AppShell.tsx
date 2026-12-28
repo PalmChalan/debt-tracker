@@ -15,6 +15,7 @@ import {
   WalletCards,
 } from "lucide-react";
 import type { AppSettingsRow, Language, ThemeMode } from "@/db/schema";
+import { SegmentedControl } from "@/components/SegmentedControl";
 import { ToastProvider, useToast } from "@/components/ToastProvider";
 import { updateSettingsAction } from "@/lib/actions/settings";
 import { getDictionary } from "@/lib/i18n";
@@ -223,7 +224,7 @@ function AppShellInner({
                   href={item.href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "relative flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-all no-underline",
+                    "pressable relative flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold no-underline",
                     active
                       ? "text-[var(--accent-text)]"
                       : "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
@@ -278,113 +279,55 @@ function AppShellInner({
               className="space-y-2 border-t pt-3"
               style={{ borderColor: "var(--border-hairline)" }}
             >
-              {/* Segmented Language Control */}
-              <div
-                className="grid grid-cols-2 gap-1 rounded-xl p-1"
-                style={{ backgroundColor: "var(--bg-subtle)" }}
-                role="group"
-                aria-label={
+              {/* Synced Segmented Language Control */}
+              <SegmentedControl
+                value={language}
+                onChange={(next) => void handleSetLanguage(next)}
+                disabled={savingLang}
+                size="sm"
+                fullWidth
+                ariaLabel={
                   language === "en"
                     ? t.a11y.switchToThai
                     : t.a11y.switchToEnglish
                 }
-              >
-                <button
-                  type="button"
-                  disabled={savingLang}
-                  aria-pressed={language === "en"}
-                  onClick={() => void handleSetLanguage("en")}
-                  className="rounded-lg py-1.5 text-xs font-semibold transition-all cursor-pointer disabled:opacity-60"
-                  style={{
-                    backgroundColor:
-                      language === "en" ? "var(--bg-surface)" : "transparent",
-                    color:
-                      language === "en"
-                        ? "var(--text-primary)"
-                        : "var(--text-muted)",
-                    boxShadow:
-                      language === "en"
-                        ? "0 1px 3px rgba(0,0,0,0.18)"
-                        : "none",
-                  }}
-                >
-                  EN
-                </button>
-                <button
-                  type="button"
-                  disabled={savingLang}
-                  aria-pressed={language === "th"}
-                  onClick={() => void handleSetLanguage("th")}
-                  className="rounded-lg py-1.5 text-xs font-semibold transition-all cursor-pointer disabled:opacity-60"
-                  style={{
-                    backgroundColor:
-                      language === "th" ? "var(--bg-surface)" : "transparent",
-                    color:
-                      language === "th"
-                        ? "var(--text-primary)"
-                        : "var(--text-muted)",
-                    boxShadow:
-                      language === "th"
-                        ? "0 1px 3px rgba(0,0,0,0.18)"
-                        : "none",
-                  }}
-                >
-                  ไทย
-                </button>
-              </div>
+                options={[
+                  { value: "en", label: "EN" },
+                  { value: "th", label: "ไทย" },
+                ]}
+              />
 
-              {/* Segmented Theme Control */}
-              <div
-                className="grid grid-cols-2 gap-1 rounded-xl p-1"
-                style={{ backgroundColor: "var(--bg-subtle)" }}
-                role="group"
-                aria-label={
+              {/* Synced Segmented Theme Control */}
+              <SegmentedControl
+                value={resolvedDark ? "dark" : "light"}
+                onChange={(next) => void handleSetTheme(next)}
+                disabled={savingTheme}
+                size="sm"
+                fullWidth
+                ariaLabel={
                   resolvedDark ? t.a11y.switchToLight : t.a11y.switchToDark
                 }
-              >
-                <button
-                  type="button"
-                  disabled={savingTheme}
-                  aria-pressed={!resolvedDark}
-                  onClick={() => void handleSetTheme("light")}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold transition-all cursor-pointer disabled:opacity-60"
-                  style={{
-                    backgroundColor: !resolvedDark
-                      ? "var(--bg-surface)"
-                      : "transparent",
-                    color: !resolvedDark
-                      ? "var(--text-primary)"
-                      : "var(--text-muted)",
-                    boxShadow: !resolvedDark
-                      ? "0 1px 3px rgba(0,0,0,0.12)"
-                      : "none",
-                  }}
-                >
-                  <Sun className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{language === "th" ? "สว่าง" : "Light"}</span>
-                </button>
-                <button
-                  type="button"
-                  disabled={savingTheme}
-                  aria-pressed={resolvedDark}
-                  onClick={() => void handleSetTheme("dark")}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold transition-all cursor-pointer disabled:opacity-60"
-                  style={{
-                    backgroundColor: resolvedDark
-                      ? "var(--bg-surface)"
-                      : "transparent",
-                    color: resolvedDark
-                      ? "var(--text-primary)"
-                      : "var(--text-muted)",
-                    boxShadow: resolvedDark
-                      ? "0 1px 3px rgba(0,0,0,0.28)"
-                      : "none",
-                  }}
-                >
-                  <Moon className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{language === "th" ? "มืด" : "Dark"}</span>
-                </button>
-              </div>
+                options={[
+                  {
+                    value: "light",
+                    label: (
+                      <>
+                        <Sun className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>{language === "th" ? "สว่าง" : "Light"}</span>
+                      </>
+                    ),
+                  },
+                  {
+                    value: "dark",
+                    label: (
+                      <>
+                        <Moon className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>{language === "th" ? "มืด" : "Dark"}</span>
+                      </>
+                    ),
+                  },
+                ]}
+              />
             </div>
           </div>
         </div>
@@ -427,7 +370,7 @@ function AppShellInner({
               aria-label={
                 language === "en" ? t.a11y.switchToThai : t.a11y.switchToEnglish
               }
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer hover:bg-[var(--bg-subtle)] disabled:opacity-60"
+              className="pressable inline-flex min-h-10 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold cursor-pointer hover:bg-[var(--bg-subtle)] disabled:opacity-60"
               style={{
                 borderColor: "var(--border-strong)",
                 color: "var(--text-primary)",
@@ -469,7 +412,7 @@ function AppShellInner({
               aria-label={
                 resolvedDark ? t.a11y.switchToLight : t.a11y.switchToDark
               }
-              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border transition-colors cursor-pointer hover:bg-[var(--bg-subtle)] disabled:opacity-60"
+              className="pressable inline-flex h-10 w-10 items-center justify-center rounded-xl border cursor-pointer hover:bg-[var(--bg-subtle)] disabled:opacity-60"
               style={{
                 borderColor: "var(--border-strong)",
                 color: "var(--text-secondary)",
@@ -516,7 +459,7 @@ function AppShellInner({
               href={item.href}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "flex min-h-14 flex-1 flex-col items-center justify-center gap-1 px-2 py-1.5 text-[11px] font-semibold transition-colors no-underline",
+                "pressable flex min-h-14 flex-1 flex-col items-center justify-center gap-1 px-2 py-1.5 text-[11px] font-semibold no-underline",
                 active
                   ? "text-[var(--accent-text)]"
                   : "text-[var(--text-muted)]"

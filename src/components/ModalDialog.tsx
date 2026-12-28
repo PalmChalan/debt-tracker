@@ -2,9 +2,12 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { X } from "lucide-react";
+import { HoldConfirmButton } from "@/components/HoldConfirmButton";
 
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+const EXIT_DURATION_MS = 210;
 
 export interface DiscardPromptCopy {
   title: string;
@@ -42,9 +45,30 @@ export function ModalDialog({
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const [confirmingDiscard, setConfirmingDiscard] = useState(false);
+  const [mounted, setMounted] = useState(open);
+  const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    if (!open) setConfirmingDiscard(false);
+    if (open) {
+      setMounted(true);
+      let raf2 = 0;
+      const raf1 = window.requestAnimationFrame(() => {
+        raf2 = window.requestAnimationFrame(() => {
+          setVisible(true);
+        });
+      });
+      return () => {
+        window.cancelAnimationFrame(raf1);
+        window.cancelAnimationFrame(raf2);
+      };
+    } else {
+      setVisible(false);
+      setConfirmingDiscard(false);
+      const timer = window.setTimeout(() => {
+        setMounted(false);
+      }, EXIT_DURATION_MS);
+      return () => window.clearTimeout(timer);
+    }
   }, [open]);
 
   const requestClose = useCallback(() => {
@@ -129,13 +153,17 @@ export function ModalDialog({
     };
   }, [open]);
 
-  if (!open) return null;
+  if (!mounted) return null;
+
+  const state = visible ? "open" : "closed";
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#040711]/70 p-3 sm:p-4 backdrop-blur-md"
+      data-state={state}
+      className="modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-[#040711]/70 p-3 sm:p-4 backdrop-blur-md"
+      style={{ pointerEvents: open ? "auto" : "none" }}
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget) requestClose();
+        if (e.target === e.currentTarget && open) requestClose();
       }}
     >
       <div
@@ -144,7 +172,8 @@ export function ModalDialog({
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className={`flex max-h-[92vh] w-full ${maxWidthClass} flex-col overflow-hidden rounded-2xl border`}
+        data-state={state}
+        className={`modal-panel flex max-h-[92vh] w-full ${maxWidthClass} flex-col overflow-hidden rounded-2xl border`}
         style={{
           backgroundColor: "var(--bg-surface)",
           borderColor: "var(--border-strong)",
@@ -172,7 +201,7 @@ export function ModalDialog({
             type="button"
             onClick={requestClose}
             aria-label={closeLabel}
-            className="inline-flex h-10 w-10 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
+            className="pressable inline-flex h-10 w-10 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -244,6 +273,8 @@ export function ConfirmDialog({
   cancelLabel,
   tone = "danger",
   pending = false,
+  holdToConfirm = false,
+  holdingLabel,
 }: {
   open: boolean;
   onClose: () => void;
@@ -254,6 +285,8 @@ export function ConfirmDialog({
   cancelLabel: string;
   tone?: "danger" | "default";
   pending?: boolean;
+  holdToConfirm?: boolean;
+  holdingLabel?: string;
 }) {
   return (
     <ModalDialog
@@ -272,15 +305,24 @@ export function ConfirmDialog({
           >
             {cancelLabel}
           </button>
-          <button
-            type="button"
-            disabled={pending}
-            onClick={onConfirm}
-            className={tone === "danger" ? "btn-danger" : "btn-primary"}
-            data-autofocus={tone !== "danger" ? "" : undefined}
-          >
-            {confirmLabel}
-          </button>
+          {holdToConfirm && tone === "danger" ? (
+            <HoldConfirmButton
+              label={confirmLabel}
+              holdingLabel={holdingLabel}
+              disabled={pending}
+              onConfirm={onConfirm}
+            />
+          ) : (
+            <button
+              type="button"
+              disabled={pending}
+              onClick={onConfirm}
+              className={tone === "danger" ? "btn-danger" : "btn-primary"}
+              data-autofocus={tone !== "danger" ? "" : undefined}
+            >
+              {confirmLabel}
+            </button>
+          )}
         </div>
       }
     >

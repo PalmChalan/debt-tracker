@@ -166,7 +166,7 @@ export function AdjustBalanceModal({
               type="button"
               aria-pressed={direction === "increase"}
               onClick={() => setDirection("increase")}
-              className="rounded-xl border px-3.5 py-2.5 text-left text-sm font-semibold transition-colors cursor-pointer"
+              className="pressable rounded-xl border px-3.5 py-2.5 text-left text-sm font-semibold cursor-pointer"
               style={{
                 borderColor:
                   direction === "increase"
@@ -188,7 +188,7 @@ export function AdjustBalanceModal({
               type="button"
               aria-pressed={direction === "decrease"}
               onClick={() => setDirection("decrease")}
-              className="rounded-xl border px-3.5 py-2.5 text-left text-sm font-semibold transition-colors cursor-pointer"
+              className="pressable rounded-xl border px-3.5 py-2.5 text-left text-sm font-semibold cursor-pointer"
               style={{
                 borderColor:
                   direction === "decrease"

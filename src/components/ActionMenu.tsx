@@ -101,56 +101,58 @@ export function ActionMenu({
         aria-label={label}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-controls={open ? menuId : undefined}
+        aria-controls={menuId}
         className="btn-secondary !min-h-10 !min-w-10 md:!min-h-9 md:!min-w-9 !px-2.5 !py-1.5"
       >
         <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
       </button>
 
-      {open && (
-        <div
-          id={menuId}
-          ref={menuRef}
-          role="menu"
-          aria-label={label}
-          className={`absolute right-0 z-40 w-48 rounded-xl border p-1.5 ${
-            openUp ? "bottom-full mb-2" : "top-full mt-2"
-          }`}
-          style={{
-            backgroundColor: "var(--bg-elevated)",
-            borderColor: "var(--border-strong)",
-            boxShadow: "var(--shadow-popover)",
-          }}
-        >
-          {items.map((item) => (
-            <div key={item.id}>
-              {item.dividerBefore && (
-                <div
-                  className="my-1 border-t"
-                  style={{ borderColor: "var(--border-hairline)" }}
-                />
-              )}
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setOpen(false);
-                  item.onSelect();
-                }}
-                className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium hover:bg-[var(--bg-subtle)] focus:bg-[var(--bg-subtle)] focus:outline-none cursor-pointer transition-colors"
-                style={
-                  item.tone === "danger"
-                    ? { color: "var(--danger)" }
-                    : undefined
-                }
-              >
-                {item.icon}
-                <span>{item.label}</span>
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
+      <div
+        id={menuId}
+        ref={menuRef}
+        role="menu"
+        aria-label={label}
+        aria-hidden={!open}
+        data-state={open ? "open" : "closed"}
+        className={`popover-menu absolute right-0 z-40 w-48 rounded-xl border p-1.5 ${
+          openUp ? "bottom-full mb-2" : "top-full mt-2"
+        }`}
+        style={{
+          transformOrigin: openUp ? "bottom right" : "top right",
+          backgroundColor: "var(--bg-elevated)",
+          borderColor: "var(--border-strong)",
+          boxShadow: "var(--shadow-popover)",
+        }}
+      >
+        {items.map((item) => (
+          <div key={item.id}>
+            {item.dividerBefore && (
+              <div
+                className="my-1 border-t"
+                style={{ borderColor: "var(--border-hairline)" }}
+              />
+            )}
+            <button
+              type="button"
+              role="menuitem"
+              tabIndex={open ? 0 : -1}
+              onClick={() => {
+                setOpen(false);
+                item.onSelect();
+              }}
+              className="pressable flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium hover:bg-[var(--bg-subtle)] focus:bg-[var(--bg-subtle)] focus:outline-none cursor-pointer"
+              style={
+                item.tone === "danger"
+                  ? { color: "var(--danger)" }
+                  : undefined
+              }
+            >
+              {item.icon}
+              <span>{item.label}</span>
+            </button>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
