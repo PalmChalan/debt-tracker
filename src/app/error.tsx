@@ -24,7 +24,7 @@ export default function GlobalError({
   return (
     <div className="ledger-sheet mx-auto max-w-lg p-8 text-center space-y-4">
       <div
-        className="mx-auto flex h-12 w-12 items-center justify-center rounded-lg"
+        className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl"
         style={{
           backgroundColor: "var(--danger-soft)",
           color: "var(--danger)",
@@ -32,7 +32,7 @@ export default function GlobalError({
       >
         <AlertTriangle className="h-6 w-6" aria-hidden="true" />
       </div>
-      <h1 className="font-editorial text-xl font-semibold">
+      <h1 className="font-display text-xl font-bold">
         {t.common.errorTitle}
       </h1>
       <p className="text-sm text-[var(--text-secondary)]">

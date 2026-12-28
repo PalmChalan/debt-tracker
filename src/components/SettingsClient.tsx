@@ -17,8 +17,10 @@ import type {
   Language,
   ThemeMode,
 } from "@/db/schema";
+import { HoldConfirmButton } from "@/components/HoldConfirmButton";
 import { MEMBER_COLORS, MemberBadge } from "@/components/MemberBadge";
 import { ConfirmDialog } from "@/components/ModalDialog";
+import { SegmentedControl } from "@/components/SegmentedControl";
 import { useToast } from "@/components/ToastProvider";
 import {
   createMemberAction,
@@ -192,9 +194,9 @@ export function SettingsClient({
   };
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="max-w-4xl space-y-6">
       <div>
-        <h1 className="font-editorial text-2xl sm:text-3xl font-semibold tracking-tight">
+        <h1 className="font-display text-2xl sm:text-3xl font-extrabold">
           {st.title}
         </h1>
         <p className="mt-1 text-sm text-[var(--text-secondary)]">
@@ -204,51 +206,39 @@ export function SettingsClient({
 
       {/* Display & Preferences */}
       <section className="ledger-sheet p-6 space-y-5">
-        <h2 className="font-editorial text-lg font-semibold">
-          {st.generalTitle}
-        </h2>
+        <h2 className="font-display text-lg font-bold">{st.generalTitle}</h2>
 
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
           <div>
-            <span className="mb-1.5 block text-sm font-medium">
+            <span className="mb-1.5 block text-sm font-semibold">
               {st.languageLabel}
             </span>
-            <div
-              className="grid grid-cols-2 gap-1.5"
-              role="group"
-              aria-label={st.languageLabel}
-            >
-              {(["en", "th"] as const).map((code) => (
-                <button
-                  key={code}
-                  type="button"
-                  aria-pressed={settings.language === code}
-                  disabled={isPending}
-                  onClick={() => handleSettingChange({ language: code })}
-                  className="min-h-10 rounded-md border px-3 py-2 text-sm font-medium transition-colors cursor-pointer"
-                  style={{
-                    borderColor:
-                      settings.language === code
-                        ? "var(--accent)"
-                        : "var(--border-strong)",
-                    backgroundColor:
-                      settings.language === code
-                        ? "var(--accent-soft)"
-                        : "var(--bg-surface)",
-                    color:
-                      settings.language === code
-                        ? "var(--accent-text)"
-                        : "var(--text-primary)",
-                  }}
-                >
-                  {code === "en" ? "English" : "ภาษาไทย"}
-                </button>
-              ))}
-            </div>
+            <SegmentedControl
+              ariaLabel={st.languageLabel}
+              value={settings.language}
+              disabled={isPending}
+              fullWidth
+              onChange={(code) => handleSettingChange({ language: code })}
+              options={[
+                {
+                  value: "en",
+                  label: "English",
+                  activeTextColor: "var(--accent-text)",
+                },
+                {
+                  value: "th",
+                  label: "ภาษาไทย",
+                  activeTextColor: "var(--accent-text)",
+                },
+              ]}
+            />
           </div>
 
           <div>
-            <label htmlFor={currencyId} className="mb-1.5 block text-sm font-medium">
+            <label
+              htmlFor={currencyId}
+              className="mb-1.5 block text-sm font-semibold"
+            >
               {st.currencyLabel}
             </label>
             <select
@@ -269,7 +259,10 @@ export function SettingsClient({
           </div>
 
           <div>
-            <label htmlFor={themeId} className="mb-1.5 block text-sm font-medium">
+            <label
+              htmlFor={themeId}
+              className="mb-1.5 block text-sm font-semibold"
+            >
               {st.themeLabel}
             </label>
             <select
@@ -292,19 +285,17 @@ export function SettingsClient({
       {/* Family Members */}
       <section className="ledger-sheet p-6 space-y-5">
         <div>
-          <h2 className="font-editorial text-lg font-semibold">
-            {st.membersTitle}
-          </h2>
+          <h2 className="font-display text-lg font-bold">{st.membersTitle}</h2>
           <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
             {st.membersSub}
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2.5">
           {members.map((m) => (
             <div
               key={m.id}
-              className="inline-flex min-h-10 items-center gap-2 rounded-md border pl-3 pr-1"
+              className="inline-flex min-h-10 items-center gap-2 rounded-full border pl-2 pr-1.5 py-1"
               style={{
                 borderColor: "var(--border-hairline)",
                 backgroundColor: "var(--bg-subtle)",
@@ -316,7 +307,7 @@ export function SettingsClient({
                 disabled={isPending}
                 onClick={() => setMemberToDelete(m)}
                 aria-label={`${t.common.delete} ${m.name}`}
-                className="inline-flex h-11 w-11 md:h-8 md:w-8 items-center justify-center rounded-md text-[var(--text-muted)] hover:bg-[var(--danger-soft)] hover:text-[var(--danger)] cursor-pointer"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--text-muted)] hover:bg-[var(--danger-soft)] hover:text-[var(--danger)] cursor-pointer transition-colors"
               >
                 <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
@@ -359,7 +350,7 @@ export function SettingsClient({
                     aria-pressed={newMemberColor === c.key}
                     onClick={() => setNewMemberColor(c.key)}
                     aria-label={colorLabel}
-                    className="flex h-11 w-11 md:h-9 md:w-9 items-center justify-center rounded-full border cursor-pointer"
+                    className="swatch-btn flex h-10 w-10 md:h-9 md:w-9 items-center justify-center rounded-full border cursor-pointer"
                     style={{
                       borderColor:
                         newMemberColor === c.key
@@ -378,7 +369,7 @@ export function SettingsClient({
             <button
               type="submit"
               disabled={isPending || !newMemberName.trim()}
-              className="btn-primary min-h-10 shrink-0"
+              className="btn-primary shrink-0"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
               {st.addMemberBtn}
@@ -390,20 +381,14 @@ export function SettingsClient({
       {/* Local JSON Backup & Restore */}
       <section className="ledger-sheet p-6 space-y-4">
         <div>
-          <h2 className="font-editorial text-lg font-semibold">
-            {st.backupTitle}
-          </h2>
+          <h2 className="font-display text-lg font-bold">{st.backupTitle}</h2>
           <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
             {st.backupSub}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <a
-            href="/api/backup"
-            download
-            className="btn-primary min-h-10 no-underline"
-          >
+          <a href="/api/backup" download className="btn-primary no-underline">
             <Download className="h-4 w-4" aria-hidden="true" />
             {st.exportBtn}
           </a>
@@ -411,7 +396,7 @@ export function SettingsClient({
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="btn-secondary min-h-10"
+            className="btn-secondary"
           >
             <Upload className="h-4 w-4" aria-hidden="true" />
             {st.importBtn}
@@ -429,15 +414,13 @@ export function SettingsClient({
 
         {backupPreview && (
           <div
-            className="rounded-md border p-4 space-y-3"
+            className="rounded-xl border p-4 space-y-3"
             style={{
               backgroundColor: "var(--danger-soft)",
               borderColor: "var(--danger)",
             }}
           >
-            <div className="text-sm font-semibold">
-              {st.importPreviewTitle}
-            </div>
+            <div className="text-sm font-bold">{st.importPreviewTitle}</div>
             <div className="text-xs text-[var(--text-secondary)] tabular-nums">
               {backupPreview.membersCount} {st.membersTitle} ·{" "}
               {backupPreview.debtsCount} {t.nav.debts} ·{" "}
@@ -447,23 +430,28 @@ export function SettingsClient({
               <a
                 href="/api/backup"
                 download
-                className="btn-secondary !text-xs no-underline"
+                className="btn-secondary !min-h-9 !text-xs no-underline"
               >
                 <Download className="h-3.5 w-3.5" aria-hidden="true" />
                 {st.downloadCurrentFirst}
               </a>
-              <button
-                type="button"
+              <HoldConfirmButton
+                label={
+                  lang === "th"
+                    ? "กดค้างเพื่อนำเข้าทับข้อมูล"
+                    : "Hold to overwrite data"
+                }
+                holdingLabel={
+                  lang === "th" ? "กำลังนำเข้า..." : "Keep holding..."
+                }
                 disabled={isPending}
-                onClick={handleConfirmImport}
-                className="btn-danger !text-xs"
-              >
-                {st.importConfirmBtn}
-              </button>
+                onConfirm={handleConfirmImport}
+                className="!min-h-9 !text-xs !px-3.5"
+              />
               <button
                 type="button"
                 onClick={() => setBackupPreview(null)}
-                className="btn-secondary !text-xs"
+                className="btn-secondary !min-h-9 !text-xs"
               >
                 {t.common.cancel}
               </button>
@@ -474,15 +462,15 @@ export function SettingsClient({
         {statusMsg && (
           <div
             role={statusMsg.kind === "error" ? "alert" : "status"}
-            className="flex items-center gap-2 rounded-md px-3.5 py-2.5 text-sm font-medium"
+            className="flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold"
             style={{
               backgroundColor:
                 statusMsg.kind === "success"
-                  ? "var(--accent-soft)"
+                  ? "var(--mint-soft)"
                   : "var(--danger-soft)",
               color:
                 statusMsg.kind === "success"
-                  ? "var(--accent-text)"
+                  ? "var(--mint-text)"
                   : "var(--danger)",
             }}
           >
@@ -498,12 +486,17 @@ export function SettingsClient({
 
       {/* Plain-Language Local Privacy Note */}
       <section className="surface-subtle p-5 flex items-start gap-3">
-        <Lock
-          className="h-4 w-4 shrink-0 text-[var(--accent)] mt-0.5"
-          aria-hidden="true"
-        />
+        <span
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl"
+          style={{
+            backgroundColor: "var(--mint-soft)",
+            color: "var(--mint-text)",
+          }}
+        >
+          <Lock className="h-4 w-4" aria-hidden="true" />
+        </span>
         <div className="space-y-1">
-          <h3 className="text-sm font-semibold">{st.cloudNoteTitle}</h3>
+          <h3 className="text-sm font-bold">{st.cloudNoteTitle}</h3>
           <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
             {st.cloudNoteBody}
           </p>

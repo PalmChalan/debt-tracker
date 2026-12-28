@@ -166,16 +166,20 @@ export function AdjustBalanceModal({
               type="button"
               aria-pressed={direction === "increase"}
               onClick={() => setDirection("increase")}
-              className="rounded-md border px-3 py-2 text-left text-sm font-medium cursor-pointer"
+              className="pressable rounded-xl border px-3.5 py-2.5 text-left text-sm font-semibold cursor-pointer"
               style={{
                 borderColor:
                   direction === "increase"
                     ? "var(--warn)"
-                    : "var(--border-strong)",
+                    : "var(--border-hairline)",
                 backgroundColor:
                   direction === "increase"
                     ? "var(--warn-soft)"
-                    : "var(--bg-surface)",
+                    : "var(--bg-elevated)",
+                color:
+                  direction === "increase"
+                    ? "var(--warn)"
+                    : "var(--text-primary)",
               }}
             >
               {am.increase}
@@ -184,16 +188,20 @@ export function AdjustBalanceModal({
               type="button"
               aria-pressed={direction === "decrease"}
               onClick={() => setDirection("decrease")}
-              className="rounded-md border px-3 py-2 text-left text-sm font-medium cursor-pointer"
+              className="pressable rounded-xl border px-3.5 py-2.5 text-left text-sm font-semibold cursor-pointer"
               style={{
                 borderColor:
                   direction === "decrease"
-                    ? "var(--accent)"
-                    : "var(--border-strong)",
+                    ? "var(--mint)"
+                    : "var(--border-hairline)",
                 backgroundColor:
                   direction === "decrease"
-                    ? "var(--accent-soft)"
-                    : "var(--bg-surface)",
+                    ? "var(--mint-soft)"
+                    : "var(--bg-elevated)",
+                color:
+                  direction === "decrease"
+                    ? "var(--mint-text)"
+                    : "var(--text-primary)",
               }}
             >
               {am.decrease}

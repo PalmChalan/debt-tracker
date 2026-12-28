@@ -2,7 +2,17 @@
 
 import { useEffect, useId, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, ChevronDown, ChevronUp } from "lucide-react";
+import {
+  AlertTriangle,
+  ChevronDown,
+  ChevronUp,
+  CreditCard,
+  Flame,
+  Landmark,
+  Percent,
+} from "lucide-react";
+import { CollapsiblePanel } from "@/components/CollapsiblePanel";
+import { DEBT_TYPE_VISUALS } from "@/components/debtVisuals";
 import {
   DEBT_CATEGORIES,
   DEBT_TYPES,
@@ -369,7 +379,7 @@ export function DebtFormModal({
     <div className="space-y-3">
       {previewCalc && (
         <div
-          className="rounded-md px-3.5 py-2.5 text-xs"
+          className="rounded-xl px-4 py-3 text-xs"
           style={{
             backgroundColor: "var(--bg-subtle)",
             border: "1px solid var(--border-hairline)",
@@ -492,41 +502,63 @@ export function DebtFormModal({
 
         {/* Debt Type Selector */}
         <fieldset>
-          <legend className="mb-2 text-xs font-semibold uppercase tracking-wide text-[var(--text-secondary)]">
+          <legend className="mb-2 text-xs font-semibold text-[var(--text-secondary)]">
             {t.debts.form.debtTypeLabel}
           </legend>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             {DEBT_TYPES.map((dt) => {
               const selected = debtType === dt;
+              const visual = DEBT_TYPE_VISUALS[dt];
+              const TypeIcon =
+                dt === "credit_card"
+                  ? CreditCard
+                  : dt === "fixed_zero"
+                    ? Percent
+                    : dt === "interest_only"
+                      ? Flame
+                      : Landmark;
               return (
                 <button
                   key={dt}
                   type="button"
                   aria-pressed={selected}
                   onClick={() => handleDebtTypeChange(dt)}
-                  className="rounded-md border p-3 text-left transition-colors cursor-pointer"
+                  className="pressable rounded-xl border p-3.5 text-left cursor-pointer flex items-start gap-3"
                   style={{
                     borderColor: selected
-                      ? "var(--accent)"
+                      ? visual.accentColor
                       : "var(--border-hairline)",
                     backgroundColor: selected
-                      ? "var(--accent-soft)"
-                      : "var(--bg-surface)",
+                      ? visual.softBg
+                      : "var(--bg-elevated)",
                   }}
                 >
-                  <div
-                    className="text-sm font-semibold"
+                  <span
+                    className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
                     style={{
-                      color: selected
-                        ? "var(--accent-text)"
-                        : "var(--text-primary)",
+                      backgroundColor: selected
+                        ? "var(--bg-surface)"
+                        : visual.softBg,
+                      color: visual.textColor,
                     }}
                   >
-                    {t.debtTypes[dt]}
+                    <TypeIcon className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0">
+                    <div
+                      className="text-sm font-bold leading-snug"
+                      style={{
+                        color: selected
+                          ? visual.textColor
+                          : "var(--text-primary)",
+                      }}
+                    >
+                      {t.debtTypes[dt]}
+                    </div>
+                    <p className="mt-0.5 text-xs leading-snug text-[var(--text-secondary)]">
+                      {t.debtTypes[`${dt}_desc` as const]}
+                    </p>
                   </div>
-                  <p className="mt-0.5 text-xs leading-snug text-[var(--text-secondary)]">
-                    {t.debtTypes[`${dt}_desc` as const]}
-                  </p>
                 </button>
               );
             })}
@@ -706,7 +738,7 @@ export function DebtFormModal({
                   type="button"
                   aria-pressed={minType === "percent_of_balance"}
                   onClick={() => setMinType("percent_of_balance")}
-                  className="rounded-md border px-3 py-1.5 text-sm font-medium cursor-pointer"
+                  className="pressable rounded-lg border px-3 py-1.5 text-sm font-medium cursor-pointer"
                   style={{
                     borderColor:
                       minType === "percent_of_balance"
@@ -728,7 +760,7 @@ export function DebtFormModal({
                   type="button"
                   aria-pressed={minType === "fixed"}
                   onClick={() => setMinType("fixed")}
-                  className="rounded-md border px-3 py-1.5 text-sm font-medium cursor-pointer"
+                  className="pressable rounded-lg border px-3 py-1.5 text-sm font-medium cursor-pointer"
                   style={{
                     borderColor:
                       minType === "fixed"
@@ -880,7 +912,7 @@ export function DebtFormModal({
             {t.common.moreDetails}
           </button>
 
-          {showMore && (
+          <CollapsiblePanel open={showMore}>
             <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label htmlFor={origBalId} className="mb-1.5 block text-sm font-medium">
@@ -929,7 +961,7 @@ export function DebtFormModal({
                 />
               </div>
             </div>
-          )}
+          </CollapsiblePanel>
         </div>
       </form>
     </ModalDialog>

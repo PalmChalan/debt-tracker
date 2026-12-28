@@ -72,7 +72,6 @@ export function PlannerClient({
   >({});
   const [hydrated, setHydrated] = useState(false);
 
-  // Restore saved planner preferences from localStorage
   useEffect(() => {
     try {
       const raw = window.localStorage.getItem(PLANNER_STORAGE_KEY);
@@ -207,7 +206,6 @@ export function PlannerClient({
     currentYM,
   ]);
 
-  // Evenly spaced X-axis sampling + carry-forward flat balance for stalled OD strategies
   const chartData = useMemo(() => {
     const maxLen = Math.max(
       simulations.minimum_only.timeline.length,
@@ -285,18 +283,18 @@ export function PlannerClient({
     return (
       <div className="space-y-6">
         <div>
-          <h1 className="font-editorial text-2xl sm:text-3xl font-semibold tracking-tight">
+          <h1 className="font-display text-2xl sm:text-3xl font-extrabold">
             {pl.title}
           </h1>
           <p className="mt-1 text-sm text-[var(--text-secondary)]">
             {pl.subtitle}
           </p>
         </div>
-        <div className="ledger-sheet flex flex-col items-center px-6 py-14 text-center">
+        <div className="fintech-hero flex flex-col items-center px-6 py-16 text-center">
           <p className="text-sm text-[var(--text-secondary)]">
             {pl.noDebtsPrompt}
           </p>
-          <Link href="/debts" className="btn-primary mt-4 no-underline">
+          <Link href="/debts" className="btn-primary mt-5 no-underline">
             <Plus className="h-4 w-4" aria-hidden="true" />
             {t.common.addDebt}
           </Link>
@@ -315,7 +313,7 @@ export function PlannerClient({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-editorial text-2xl sm:text-3xl font-semibold tracking-tight">
+        <h1 className="font-display text-2xl sm:text-3xl font-extrabold">
           {pl.title}
         </h1>
         <p className="mt-1 text-sm text-[var(--text-secondary)]">
@@ -323,53 +321,50 @@ export function PlannerClient({
         </p>
       </div>
 
-      {/* Budget Controls + Baseline Commitment Strip */}
-      <section className="ledger-sheet overflow-hidden">
+      {/* Budget Command Center */}
+      <section className="fintech-hero overflow-hidden">
         <div
           className="grid grid-cols-1 divide-y sm:grid-cols-3 sm:divide-x sm:divide-y-0 border-b"
-          style={{
-            backgroundColor: "var(--bg-subtle)",
-            borderColor: "var(--border-hairline)",
-          }}
+          style={{ borderColor: "var(--border-hairline)" }}
         >
-          <div className="px-5 py-3">
+          <div className="px-6 py-4">
             <div className="text-xs text-[var(--text-muted)]">
               {pl.baselineMinimums}
             </div>
-            <div className="mt-0.5 text-base font-semibold tabular-nums">
+            <div className="font-display mt-1 text-xl font-bold tabular-nums">
               {formatMoney(currentMinimumsTotal, currency)}
             </div>
           </div>
-          <div className="px-5 py-3">
+          <div className="px-6 py-4">
             <div className="text-xs text-[var(--text-muted)]">
               {pl.extraBudgetShort}
             </div>
             <div
-              className="mt-0.5 text-base font-semibold tabular-nums"
-              style={{ color: "var(--accent-text)" }}
+              className="font-display mt-1 text-xl font-bold tabular-nums"
+              style={{ color: "var(--mint-text)" }}
             >
               +{formatMoney(effectiveExtraMinor, currency)}
             </div>
           </div>
-          <div className="px-5 py-3">
+          <div className="px-6 py-4">
             <div className="text-xs text-[var(--text-muted)]">
               {pl.totalCommitment}
             </div>
-            <div className="mt-0.5 text-base font-bold tabular-nums">
+            <div className="font-display mt-1 text-xl font-extrabold tabular-nums">
               {formatMoney(totalMonthlyCommitment, currency)}
-              <span className="text-xs font-normal text-[var(--text-muted)]">
+              <span className="text-xs font-medium text-[var(--text-muted)]">
                 {t.common.perMonth}
               </span>
             </div>
           </div>
         </div>
 
-        <div className="p-5 space-y-4">
+        <div className="p-6 space-y-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label
                 htmlFor={extraBudgetId}
-                className="mb-1.5 block text-sm font-medium"
+                className="mb-1.5 block text-sm font-semibold"
               >
                 {pl.extraMonthlyLabel} ({currencyCfg.symbol})
               </label>
@@ -385,7 +380,7 @@ export function PlannerClient({
                     : extraBudgetInput
                 }
                 onChange={(e) => setExtraBudgetInput(e.target.value)}
-                className="input-field tabular-nums text-base font-semibold disabled:opacity-60 disabled:cursor-not-allowed"
+                className="input-field tabular-nums text-base font-bold disabled:opacity-60 disabled:cursor-not-allowed"
               />
               {selectedStrategy === "custom" && (
                 <p className="mt-1 text-xs text-[var(--text-muted)]">
@@ -396,7 +391,7 @@ export function PlannerClient({
             <div>
               <label
                 htmlFor={lumpSumId}
-                className="mb-1.5 block text-sm font-medium"
+                className="mb-1.5 block text-sm font-semibold"
               >
                 {pl.oneTimeLumpLabel} ({currencyCfg.symbol})
               </label>
@@ -408,12 +403,12 @@ export function PlannerClient({
                 value={lumpSumInput}
                 onChange={(e) => setLumpSumInput(e.target.value)}
                 placeholder="0"
-                className="input-field tabular-nums text-base font-semibold"
+                className="input-field tabular-nums text-base font-bold"
               />
             </div>
           </div>
 
-          <label className="inline-flex min-h-11 md:min-h-8 items-center gap-2.5 text-sm text-[var(--text-secondary)] cursor-pointer">
+          <label className="inline-flex min-h-10 md:min-h-8 items-center gap-2.5 text-sm text-[var(--text-secondary)] cursor-pointer">
             <input
               type="checkbox"
               checked={rollover}
@@ -425,9 +420,9 @@ export function PlannerClient({
         </div>
       </section>
 
-      {/* Strategy Comparison Cards */}
+      {/* Strategy Comparison Selector Cards */}
       <section
-        className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
+        className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
         role="group"
         aria-label={pl.compareTitle}
       >
@@ -450,7 +445,7 @@ export function PlannerClient({
               type="button"
               aria-pressed={selected}
               onClick={() => setSelectedStrategy(key)}
-              className="ledger-sheet p-4 text-left transition-all cursor-pointer flex flex-col justify-between"
+              className="interactive-card p-5 text-left cursor-pointer flex flex-col justify-between"
               style={{
                 borderColor: selected
                   ? "var(--accent)"
@@ -461,13 +456,13 @@ export function PlannerClient({
               }}
             >
               <div>
-                <div className="flex flex-wrap items-center justify-between gap-1.5">
-                  <span className="text-sm font-bold">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-display text-sm font-bold">
                     {pl.strategies[key]}
                   </span>
                   {key === "avalanche" && (
                     <span
-                      className="shrink-0 whitespace-nowrap rounded px-2 py-0.5 text-[11px] font-semibold"
+                      className="shrink-0 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-bold"
                       style={{
                         backgroundColor: "var(--accent-solid)",
                         color: "#ffffff",
@@ -478,30 +473,30 @@ export function PlannerClient({
                   )}
                   {key === "snowball" && (
                     <span
-                      className="shrink-0 whitespace-nowrap rounded px-2 py-0.5 text-[11px] font-semibold"
+                      className="shrink-0 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-bold"
                       style={{
-                        backgroundColor: "var(--bg-subtle)",
-                        color: "var(--text-primary)",
+                        backgroundColor: "var(--mint-soft)",
+                        color: "var(--mint-text)",
                       }}
                     >
                       {pl.fastestWinBadge}
                     </span>
                   )}
                 </div>
-                <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
                   {pl.strategies[`${key}_desc` as const]}
                 </p>
               </div>
 
               <div
-                className="mt-4 space-y-2 border-t pt-3"
+                className="mt-5 space-y-2 border-t pt-3.5"
                 style={{ borderColor: "var(--border-hairline)" }}
               >
                 <div className="flex items-baseline justify-between text-xs">
                   <span className="text-[var(--text-muted)]">
                     {pl.debtFreeDate}
                   </span>
-                  <span className="font-bold tabular-nums text-sm">
+                  <span className="font-display font-bold tabular-nums text-sm">
                     {s.payoffMonth
                       ? formatMonthLabel(s.payoffMonth, lang)
                       : s.interestOnlyStalledDebtIds.length > 0
@@ -529,12 +524,12 @@ export function PlannerClient({
                   ) : s.payoffMonth ? (
                     baselineCompletes ? (
                       <>
-                        <span style={{ color: "var(--accent-text)" }}>
+                        <span style={{ color: "var(--mint-text)" }}>
                           {pl.interestSaved}
                         </span>
                         <span
                           className="tabular-nums"
-                          style={{ color: "var(--accent-text)" }}
+                          style={{ color: "var(--mint-text)" }}
                         >
                           {formatMoney(interestSaved, currency, {
                             hideZeroDecimals: true,
@@ -548,12 +543,12 @@ export function PlannerClient({
                       </>
                     ) : (
                       <>
-                        <span style={{ color: "var(--accent-text)" }}>
+                        <span style={{ color: "var(--mint-text)" }}>
                           {pl.debtFreeIn}
                         </span>
                         <span
                           className="tabular-nums"
-                          style={{ color: "var(--accent-text)" }}
+                          style={{ color: "var(--mint-text)" }}
                         >
                           {formatDurationMonths(s.monthsToPayoff, lang)}
                         </span>
@@ -573,19 +568,19 @@ export function PlannerClient({
 
       {/* Custom Allocation Editor */}
       {selectedStrategy === "custom" && (
-        <section className="ledger-sheet p-5 space-y-4">
+        <section className="ledger-sheet p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="font-editorial text-lg font-semibold">
+              <h2 className="font-display text-lg font-bold">
                 {pl.customPanelTitle}
               </h2>
               <p className="text-xs text-[var(--text-secondary)]">
                 {pl.customPanelSub}
               </p>
             </div>
-            <div className="text-sm font-semibold tabular-nums">
+            <div className="text-sm font-bold tabular-nums">
               {pl.totalAllocated}:{" "}
-              <span style={{ color: "var(--accent-text)" }}>
+              <span style={{ color: "var(--mint-text)" }}>
                 {formatMoney(totalCustomExtraMinor, currency)}
               </span>
             </div>
@@ -595,11 +590,11 @@ export function PlannerClient({
               const owner = d.ownerId ? memberMap.get(d.ownerId) : null;
               const fieldId = `custom-alloc-${d.id}`;
               return (
-                <div key={d.id} className="surface-subtle p-3.5 space-y-2">
+                <div key={d.id} className="surface-subtle p-4 space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <label
                       htmlFor={fieldId}
-                      className="text-sm font-semibold truncate"
+                      className="text-sm font-bold truncate"
                     >
                       {d.name}
                     </label>
@@ -636,12 +631,12 @@ export function PlannerClient({
 
       {/* Multi-line Comparison Chart + Payoff Milestones */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <section className="ledger-sheet lg:col-span-7 p-5">
-          <h2 className="font-editorial mb-4 text-lg font-semibold">
+        <section className="ledger-sheet lg:col-span-7 p-5 sm:p-6">
+          <h2 className="font-display mb-4 text-lg font-bold">
             {pl.chartTitle}
           </h2>
           <div
-            className="h-[300px] w-full"
+            className="h-[310px] w-full"
             role="img"
             aria-label={`${pl.chartTitle} — ${pl.strategies[selectedStrategy]}: ${
               activeSim.payoffMonth
@@ -652,10 +647,10 @@ export function PlannerClient({
             <ResponsiveContainer width="100%" height="100%">
               <LineChart
                 data={chartData}
-                margin={{ top: 8, right: 16, left: 4, bottom: 0 }}
+                margin={{ top: 10, right: 16, left: 4, bottom: 0 }}
               >
                 <CartesianGrid
-                  strokeDasharray="3 3"
+                  strokeDasharray="3 4"
                   stroke="var(--border-hairline)"
                   vertical={false}
                 />
@@ -684,11 +679,12 @@ export function PlannerClient({
                     pl.strategies[name as PayoffStrategy] ?? String(name),
                   ]}
                   contentStyle={{
-                    backgroundColor: "var(--bg-surface)",
+                    backgroundColor: "var(--bg-elevated)",
                     border: "1px solid var(--border-strong)",
-                    borderRadius: "6px",
+                    borderRadius: "12px",
                     fontSize: "12px",
                     color: "var(--text-primary)",
+                    boxShadow: "var(--shadow-popover)",
                   }}
                 />
                 <Legend
@@ -702,15 +698,15 @@ export function PlannerClient({
                   dataKey="minimum_only"
                   stroke="var(--chart-muted)"
                   strokeWidth={2}
-                  strokeDasharray="4 4"
+                  strokeDasharray="5 5"
                   dot={false}
                   isAnimationActive={false}
                 />
                 <Line
                   type="monotone"
                   dataKey="avalanche"
-                  stroke="var(--chart-primary)"
-                  strokeWidth={selectedStrategy === "avalanche" ? 3 : 2}
+                  stroke="var(--chart-mint)"
+                  strokeWidth={selectedStrategy === "avalanche" ? 3.25 : 2}
                   dot={false}
                   isAnimationActive={false}
                 />
@@ -718,7 +714,7 @@ export function PlannerClient({
                   type="monotone"
                   dataKey="snowball"
                   stroke="var(--chart-secondary)"
-                  strokeWidth={selectedStrategy === "snowball" ? 3 : 2}
+                  strokeWidth={selectedStrategy === "snowball" ? 3.25 : 2}
                   dot={false}
                   isAnimationActive={false}
                 />
@@ -727,7 +723,7 @@ export function PlannerClient({
                     type="monotone"
                     dataKey="custom"
                     stroke="var(--chart-tertiary)"
-                    strokeWidth={selectedStrategy === "custom" ? 3 : 2}
+                    strokeWidth={selectedStrategy === "custom" ? 3.25 : 2}
                     dot={false}
                     isAnimationActive={false}
                   />
@@ -737,57 +733,63 @@ export function PlannerClient({
           </div>
         </section>
 
-        <section className="ledger-sheet lg:col-span-5 p-5">
+        <section className="ledger-sheet lg:col-span-5 p-5 sm:p-6">
           <div className="mb-4">
-            <h2 className="font-editorial flex items-center gap-2 text-lg font-semibold">
-              <Flag
-                className="h-4 w-4 text-[var(--accent)]"
-                aria-hidden="true"
-              />
+            <h2 className="font-display flex items-center gap-2.5 text-lg font-bold">
+              <span
+                className="flex h-7 w-7 items-center justify-center rounded-lg"
+                style={{
+                  backgroundColor: "var(--mint-soft)",
+                  color: "var(--mint-text)",
+                }}
+              >
+                <Flag className="h-4 w-4" aria-hidden="true" />
+              </span>
               {pl.milestonesTitle}
             </h2>
-            <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+            <p className="mt-1 text-xs text-[var(--text-secondary)]">
               {pl.strategies[selectedStrategy]} — {pl.milestonesSub}
             </p>
           </div>
 
           <ol
-            className="divide-y rounded-md border"
+            className="divide-y rounded-xl border overflow-hidden"
             style={{ borderColor: "var(--border-hairline)" }}
           >
             {activeSim.payoffMilestones.map((m, idx) => (
               <li
                 key={m.debtId}
-                className="flex items-center justify-between gap-3 px-4 py-3"
+                className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-[var(--bg-subtle)]/40 transition-colors"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <span
                     className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold tabular-nums"
                     style={{
-                      backgroundColor: "var(--accent-soft)",
-                      color: "var(--accent-text)",
+                      backgroundColor: "var(--mint-soft)",
+                      color: "var(--mint-text)",
                     }}
                   >
                     {idx + 1}
                   </span>
                   <Link
                     href={`/debts/${m.debtId}`}
-                    className="font-semibold text-sm truncate hover:underline"
+                    className="font-bold text-sm truncate hover:underline"
                   >
                     {m.debtName}
                   </Link>
                 </div>
                 <div className="flex items-center gap-2.5 shrink-0">
-                  <div className="flex items-center gap-1.5 text-xs font-semibold tabular-nums">
+                  <div className="flex items-center gap-1.5 text-xs font-bold tabular-nums">
                     <CheckCircle2
-                      className="h-3.5 w-3.5 text-[var(--accent)]"
+                      className="h-3.5 w-3.5"
+                      style={{ color: "var(--mint)" }}
                       aria-hidden="true"
                     />
                     <span>{formatMonthLabel(m.payoffMonth, lang)}</span>
                   </div>
                   <Link
                     href={`/debts/${m.debtId}`}
-                    className="inline-flex min-h-9 items-center rounded-md border px-2.5 py-1 text-xs font-semibold transition-colors hover:bg-[var(--bg-subtle)] no-underline"
+                    className="pressable inline-flex min-h-8 items-center rounded-lg border px-2.5 py-1 text-xs font-semibold hover:bg-[var(--bg-subtle)] no-underline"
                     style={{
                       borderColor: "var(--border-strong)",
                       color: "var(--accent-text)",
@@ -804,10 +806,10 @@ export function PlannerClient({
             activeSim.monthsToPayoff > 0 &&
             selectedStrategy !== "minimum_only" && (
               <div
-                className="mt-4 flex items-center gap-2 rounded-md px-3.5 py-2.5 text-xs font-medium"
+                className="mt-4 flex items-center gap-2 rounded-xl px-4 py-3 text-xs font-semibold"
                 style={{
-                  backgroundColor: "var(--accent-soft)",
-                  color: "var(--accent-text)",
+                  backgroundColor: "var(--mint-soft)",
+                  color: "var(--mint-text)",
                 }}
               >
                 <ArrowDownRight

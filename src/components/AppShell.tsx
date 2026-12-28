@@ -4,16 +4,18 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import {
-  BookOpen,
   Calculator,
   CreditCard,
   Languages,
   LayoutDashboard,
   Moon,
   Settings,
+  ShieldCheck,
   Sun,
+  WalletCards,
 } from "lucide-react";
 import type { AppSettingsRow, Language, ThemeMode } from "@/db/schema";
+import { SegmentedControl } from "@/components/SegmentedControl";
 import { ToastProvider, useToast } from "@/components/ToastProvider";
 import { updateSettingsAction } from "@/lib/actions/settings";
 import { getDictionary } from "@/lib/i18n";
@@ -82,10 +84,9 @@ function AppShellInner({
     { href: "/settings", label: t.nav.settings, icon: Settings },
   ];
 
-  const handleToggleLanguage = async () => {
-    if (savingLang) return;
+  const handleSetLanguage = async (next: Language) => {
+    if (savingLang || next === language) return;
     const prev = language;
-    const next: Language = language === "en" ? "th" : "en";
     const reqId = ++langRequestRef.current;
     setLanguage(next);
     document.documentElement.lang = next;
@@ -116,10 +117,16 @@ function AppShellInner({
     }
   };
 
-  const handleToggleTheme = async () => {
+  const handleToggleLanguage = () => {
+    void handleSetLanguage(language === "en" ? "th" : "en");
+  };
+
+  const handleSetTheme = async (next: "light" | "dark") => {
     if (savingTheme) return;
+    if ((next === "dark" && resolvedDark) || (next === "light" && !resolvedDark)) {
+      return;
+    }
     const prev = theme;
-    const next: ThemeMode = resolvedDark ? "light" : "dark";
     const reqId = ++themeRequestRef.current;
     setTheme(next);
     setSavingTheme(true);
@@ -148,11 +155,15 @@ function AppShellInner({
     }
   };
 
+  const handleToggleTheme = () => {
+    void handleSetTheme(resolvedDark ? "light" : "dark");
+  };
+
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen flex flex-col lg:flex-row">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-50 focus:rounded-md focus:px-3 focus:py-2 focus:text-sm focus:font-semibold"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-50 focus:rounded-xl focus:px-3.5 focus:py-2 focus:text-sm focus:font-semibold"
         style={{
           backgroundColor: "var(--accent-solid)",
           color: "#ffffff",
@@ -161,64 +172,195 @@ function AppShellInner({
         {t.common.skipToContent}
       </a>
 
-      <header
-        className="sticky top-0 z-30 border-b"
+      {/* Desktop Left Rail Sidebar */}
+      <aside
+        className="hidden lg:flex lg:w-[248px] lg:shrink-0 lg:flex-col lg:sticky lg:top-0 lg:h-screen border-r"
         style={{
-          backgroundColor: "var(--bg-surface)",
+          backgroundColor: "var(--bg-sidebar)",
           borderColor: "var(--border-hairline)",
         }}
       >
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
-          <div className="flex min-w-0 items-center gap-8">
-            <Link
-              href="/"
-              className="flex min-w-0 items-center gap-2.5 text-[var(--text-primary)] no-underline group"
+        <div className="flex flex-1 flex-col px-4 py-5">
+          {/* Brand */}
+          <Link
+            href="/"
+            className="flex items-center gap-3 rounded-xl px-2 py-1.5 text-[var(--text-primary)] no-underline group"
+          >
+            <span
+              aria-hidden="true"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white shadow-sm"
+              style={{
+                background:
+                  "linear-gradient(135deg, var(--accent-solid) 0%, var(--mint) 100%)",
+                boxShadow: "0 8px 18px -6px rgba(79, 124, 255, 0.55)",
+              }}
             >
-              <span
-                aria-hidden="true"
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border"
-                style={{
-                  borderColor: "var(--border-strong)",
-                  backgroundColor: "var(--bg-subtle)",
-                  color: "var(--accent-text)",
-                }}
-              >
-                <BookOpen className="h-4 w-4" strokeWidth={1.85} />
-              </span>
-              <span className="font-editorial truncate text-base font-semibold tracking-tight sm:text-lg">
+              <WalletCards className="h-5 w-5" strokeWidth={2} />
+            </span>
+            <div className="min-w-0">
+              <div className="font-display truncate text-sm font-bold leading-tight">
                 {t.appName}
-              </span>
-            </Link>
+              </div>
+              <div className="mt-0.5 truncate text-[11px] text-[var(--text-muted)]">
+                {language === "th" ? "วางแผนปลดหนี้" : "Debt Freedom"}
+              </div>
+            </div>
+          </Link>
 
-            <nav
-              className="hidden md:flex items-center gap-1"
-              aria-label={t.a11y.primaryNav}
+          {/* Primary Navigation */}
+          <nav
+            className="mt-7 flex flex-col gap-1"
+            aria-label={t.a11y.primaryNav}
+          >
+            {navItems.map((item) => {
+              const active =
+                item.href === "/"
+                  ? pathname === "/"
+                  : pathname.startsWith(item.href);
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "pressable relative flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold no-underline",
+                    active
+                      ? "text-[var(--accent-text)]"
+                      : "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+                  )}
+                  style={
+                    active
+                      ? {
+                          backgroundColor: "var(--accent-soft)",
+                          boxShadow:
+                            "inset 0 0 0 1px rgba(79, 124, 255, 0.22)",
+                        }
+                      : undefined
+                  }
+                >
+                  {active && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute left-0 top-2.5 bottom-2.5 w-1 rounded-r-full"
+                      style={{ backgroundColor: "var(--accent)" }}
+                    />
+                  )}
+                  <Icon
+                    className="h-[18px] w-[18px] shrink-0"
+                    strokeWidth={active ? 2.15 : 1.75}
+                    aria-hidden="true"
+                  />
+                  <span className="truncate">{item.label}</span>
+                </Link>
+              );
+            })}
+          </nav>
+
+          {/* Bottom Controls Dock */}
+          <div className="mt-auto space-y-3 pt-6">
+            <div
+              className="flex items-center gap-2 rounded-xl px-3 py-2 text-[11px] text-[var(--text-muted)]"
+              style={{ backgroundColor: "var(--bg-subtle)" }}
             >
-              {navItems.map((item) => {
-                const active =
-                  item.href === "/"
-                    ? pathname === "/"
-                    : pathname.startsWith(item.href);
-                const Icon = item.icon;
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    aria-current={active ? "page" : undefined}
-                    className={cn(
-                      "inline-flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
-                      active
-                        ? "bg-[var(--accent-soft)] text-[var(--accent-text)]"
-                        : "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
-                    )}
-                  >
-                    <Icon className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                    {item.label}
-                  </Link>
-                );
-              })}
-            </nav>
+              <ShieldCheck
+                className="h-3.5 w-3.5 shrink-0"
+                style={{ color: "var(--mint)" }}
+                aria-hidden="true"
+              />
+              <span className="truncate">
+                {language === "th"
+                  ? "ข้อมูลเก็บในเครื่อง 100%"
+                  : "Local-first · Private"}
+              </span>
+            </div>
+
+            <div
+              className="space-y-2 border-t pt-3"
+              style={{ borderColor: "var(--border-hairline)" }}
+            >
+              {/* Synced Segmented Language Control */}
+              <SegmentedControl
+                value={language}
+                onChange={(next) => void handleSetLanguage(next)}
+                disabled={savingLang}
+                size="sm"
+                fullWidth
+                ariaLabel={
+                  language === "en"
+                    ? t.a11y.switchToThai
+                    : t.a11y.switchToEnglish
+                }
+                options={[
+                  { value: "en", label: "EN" },
+                  { value: "th", label: "ไทย" },
+                ]}
+              />
+
+              {/* Synced Segmented Theme Control */}
+              <SegmentedControl
+                value={resolvedDark ? "dark" : "light"}
+                onChange={(next) => void handleSetTheme(next)}
+                disabled={savingTheme}
+                size="sm"
+                fullWidth
+                ariaLabel={
+                  resolvedDark ? t.a11y.switchToLight : t.a11y.switchToDark
+                }
+                options={[
+                  {
+                    value: "light",
+                    label: (
+                      <>
+                        <Sun className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>{language === "th" ? "สว่าง" : "Light"}</span>
+                      </>
+                    ),
+                  },
+                  {
+                    value: "dark",
+                    label: (
+                      <>
+                        <Moon className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>{language === "th" ? "มืด" : "Dark"}</span>
+                      </>
+                    ),
+                  },
+                ]}
+              />
+            </div>
           </div>
+        </div>
+      </aside>
+
+      {/* Mobile / Tablet Compact Top Bar */}
+      <header
+        className="sticky top-0 z-30 border-b backdrop-blur-md lg:hidden"
+        style={{
+          backgroundColor:
+            "color-mix(in srgb, var(--bg-sidebar) 86%, transparent)",
+          borderColor: "var(--border-hairline)",
+        }}
+      >
+        <div className="mx-auto flex h-15 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+          <Link
+            href="/"
+            className="flex min-w-0 items-center gap-2.5 text-[var(--text-primary)] no-underline"
+          >
+            <span
+              aria-hidden="true"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-white"
+              style={{
+                background:
+                  "linear-gradient(135deg, var(--accent-solid) 0%, var(--mint) 100%)",
+              }}
+            >
+              <WalletCards className="h-4 w-4" strokeWidth={2} />
+            </span>
+            <span className="font-display truncate text-base font-bold">
+              {t.appName}
+            </span>
+          </Link>
 
           <div className="flex shrink-0 items-center gap-2">
             <button
@@ -228,7 +370,7 @@ function AppShellInner({
               aria-label={
                 language === "en" ? t.a11y.switchToThai : t.a11y.switchToEnglish
               }
-              className="inline-flex min-h-11 md:min-h-10 items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer hover:bg-[var(--bg-subtle)] disabled:opacity-60"
+              className="pressable inline-flex min-h-10 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold cursor-pointer hover:bg-[var(--bg-subtle)] disabled:opacity-60"
               style={{
                 borderColor: "var(--border-strong)",
                 color: "var(--text-primary)",
@@ -270,7 +412,7 @@ function AppShellInner({
               aria-label={
                 resolvedDark ? t.a11y.switchToLight : t.a11y.switchToDark
               }
-              className="inline-flex h-11 w-11 md:h-10 md:w-10 items-center justify-center rounded-md border transition-colors cursor-pointer hover:bg-[var(--bg-subtle)] disabled:opacity-60"
+              className="pressable inline-flex h-10 w-10 items-center justify-center rounded-xl border cursor-pointer hover:bg-[var(--bg-subtle)] disabled:opacity-60"
               style={{
                 borderColor: "var(--border-strong)",
                 color: "var(--text-secondary)",
@@ -278,28 +420,30 @@ function AppShellInner({
               }}
             >
               {resolvedDark ? (
-                <Sun className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                <Sun className="h-4 w-4" strokeWidth={1.85} aria-hidden="true" />
               ) : (
-                <Moon className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                <Moon className="h-4 w-4" strokeWidth={1.85} aria-hidden="true" />
               )}
             </button>
           </div>
         </div>
       </header>
 
+      {/* Main Workspace */}
       <main
         id="main-content"
-        className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-24 sm:px-6 sm:pt-8 md:pb-12"
+        className="w-full flex-1 min-w-0 px-4 pt-6 pb-24 sm:px-6 lg:px-10 lg:py-8"
       >
-        {children}
+        <div className="mx-auto w-full max-w-[1120px]">{children}</div>
       </main>
 
-      {/* True bottom tab bar on mobile (thumb-zone, >=44px touch targets) */}
+      {/* Mobile / Tablet Bottom Tab Bar */}
       <nav
         aria-label={t.a11y.mobilePrimaryNav}
-        className="fixed bottom-0 inset-x-0 z-30 flex md:hidden items-stretch justify-around border-t pb-[env(safe-area-inset-bottom)]"
+        className="fixed bottom-0 inset-x-0 z-30 flex lg:hidden items-stretch justify-around border-t backdrop-blur-md pb-[env(safe-area-inset-bottom)]"
         style={{
-          backgroundColor: "var(--bg-surface)",
+          backgroundColor:
+            "color-mix(in srgb, var(--bg-sidebar) 92%, transparent)",
           borderColor: "var(--border-hairline)",
         }}
       >
@@ -315,14 +459,25 @@ function AppShellInner({
               href={item.href}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "flex min-h-13 flex-1 flex-col items-center justify-center gap-0.5 px-2 py-1.5 text-[11px] font-medium transition-colors",
+                "pressable flex min-h-14 flex-1 flex-col items-center justify-center gap-1 px-2 py-1.5 text-[11px] font-semibold no-underline",
                 active
                   ? "text-[var(--accent-text)]"
-                  : "text-[var(--text-secondary)]"
+                  : "text-[var(--text-muted)]"
               )}
             >
-              <Icon className="h-4 w-4" strokeWidth={active ? 2.2 : 1.75} aria-hidden="true" />
-              <span>{item.label}</span>
+              <span
+                className="flex h-7 w-11 items-center justify-center rounded-full transition-colors"
+                style={{
+                  backgroundColor: active ? "var(--accent-soft)" : "transparent",
+                }}
+              >
+                <Icon
+                  className="h-4 w-4"
+                  strokeWidth={active ? 2.25 : 1.75}
+                  aria-hidden="true"
+                />
+              </span>
+              <span className="truncate">{item.label}</span>
             </Link>
           );
         })}

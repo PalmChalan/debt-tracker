@@ -10,6 +10,8 @@ import {
 } from "react";
 import { AlertTriangle, CheckCircle2, Info, X } from "lucide-react";
 
+const TOAST_EXIT_MS = 270;
+
 export interface ToastItem {
   id: string;
   message: string;
@@ -19,6 +21,10 @@ export interface ToastItem {
     label: string;
     onClick: () => void | Promise<void>;
   };
+}
+
+interface ManagedToast extends ToastItem {
+  state: "entering" | "open" | "closing";
 }
 
 interface ToastContextValue {
@@ -34,19 +40,53 @@ export function useToast() {
 }
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
-  const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const [toasts, setToasts] = useState<ManagedToast[]>([]);
   const timersRef = useRef<
-    Map<string, { timer: number; remaining: number; startedAt: number }>
+    Map<
+      string,
+      {
+        timer: number | null;
+        remaining: number;
+        startedAt: number;
+        paused: boolean;
+      }
+    >
   >(new Map());
+  const exitTimersRef = useRef<Map<string, number>>(new Map());
 
-  const dismiss = useCallback((id: string) => {
-    const entry = timersRef.current.get(id);
-    if (entry) {
-      window.clearTimeout(entry.timer);
-      timersRef.current.delete(id);
+  const removeNow = useCallback((id: string) => {
+    const exitTimer = exitTimersRef.current.get(id);
+    if (exitTimer !== undefined) {
+      window.clearTimeout(exitTimer);
+      exitTimersRef.current.delete(id);
     }
+    const entry = timersRef.current.get(id);
+    if (entry?.timer) {
+      window.clearTimeout(entry.timer);
+    }
+    timersRef.current.delete(id);
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
+
+  const dismiss = useCallback(
+    (id: string) => {
+      const entry = timersRef.current.get(id);
+      if (entry?.timer) {
+        window.clearTimeout(entry.timer);
+        entry.timer = null;
+      }
+      if (exitTimersRef.current.has(id)) return;
+
+      setToasts((prev) =>
+        prev.map((t) => (t.id === id ? { ...t, state: "closing" } : t))
+      );
+      const exitTimer = window.setTimeout(() => {
+        removeNow(id);
+      }, TOAST_EXIT_MS);
+      exitTimersRef.current.set(id, exitTimer);
+    },
+    [removeNow]
+  );
 
   const startTimer = useCallback(
     (id: string, duration: number) => {
@@ -57,6 +97,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         timer,
         remaining: duration,
         startedAt: Date.now(),
+        paused: false,
       });
     },
     [dismiss]
@@ -64,25 +105,59 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 
   const pauseTimer = useCallback((id: string) => {
     const entry = timersRef.current.get(id);
-    if (!entry) return;
-    window.clearTimeout(entry.timer);
+    if (!entry || entry.paused) return;
+    if (entry.timer !== null) {
+      window.clearTimeout(entry.timer);
+      entry.timer = null;
+    }
     const elapsed = Date.now() - entry.startedAt;
     entry.remaining = Math.max(1500, entry.remaining - elapsed);
+    entry.paused = true;
   }, []);
 
   const resumeTimer = useCallback(
     (id: string) => {
       const entry = timersRef.current.get(id);
-      if (!entry) return;
+      if (!entry || !entry.paused) return;
       startTimer(id, entry.remaining);
     },
     [startTimer]
   );
 
+  // Sonner principle: pause all toast timers while browser tab is hidden
+  useEffect(() => {
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        timersRef.current.forEach((_, id) => pauseTimer(id));
+      } else {
+        timersRef.current.forEach((_, id) => resumeTimer(id));
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () =>
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+  }, [pauseTimer, resumeTimer]);
+
   const showToast = useCallback(
     (input: Omit<ToastItem, "id">) => {
       const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-      setToasts((prev) => [...prev.slice(-2), { ...input, id }]);
+      setToasts((prev) => [
+        ...prev.filter((t) => t.state !== "closing").slice(-2),
+        { ...input, id, state: "entering" },
+      ]);
+
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => {
+          setToasts((prev) =>
+            prev.map((t) =>
+              t.id === id && t.state === "entering"
+                ? { ...t, state: "open" }
+                : t
+            )
+          );
+        });
+      });
+
       const duration = input.action ? 8000 : 5000;
       startTimer(id, duration);
     },
@@ -91,9 +166,14 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const timers = timersRef.current;
+    const exitTimers = exitTimersRef.current;
     return () => {
-      timers.forEach((entry) => window.clearTimeout(entry.timer));
+      timers.forEach((entry) => {
+        if (entry.timer !== null) window.clearTimeout(entry.timer);
+      });
       timers.clear();
+      exitTimers.forEach((timer) => window.clearTimeout(timer));
+      exitTimers.clear();
     };
   }, []);
 
@@ -108,7 +188,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       <div
         aria-live="polite"
         aria-atomic="false"
-        className="pointer-events-none fixed bottom-20 right-4 z-50 flex w-[calc(100vw-2rem)] max-w-sm flex-col gap-2 md:bottom-6 md:right-6"
+        className="pointer-events-none fixed bottom-20 right-4 z-50 flex w-[calc(100vw-2rem)] max-w-sm flex-col gap-2.5 md:bottom-6 md:right-6"
       >
         {toasts.map((toast) => {
           const isError = toast.tone === "error";
@@ -117,17 +197,20 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             <div
               key={toast.id}
               role={isError ? "alert" : "status"}
+              data-state={toast.state === "open" ? "open" : "closed"}
               onMouseEnter={() => pauseTimer(toast.id)}
               onMouseLeave={() => resumeTimer(toast.id)}
               onFocus={() => pauseTimer(toast.id)}
               onBlur={() => resumeTimer(toast.id)}
-              className="pointer-events-auto ledger-sheet flex items-start gap-3 px-4 py-3 shadow-lg"
+              className="toast-card pointer-events-auto flex items-start gap-3 rounded-2xl border px-4 py-3.5"
               style={{
+                backgroundColor: "var(--bg-elevated)",
                 borderColor: isError
                   ? "var(--danger)"
                   : isInfo
                     ? "var(--border-strong)"
-                    : "var(--accent)",
+                    : "var(--mint)",
+                boxShadow: "var(--shadow-popover)",
               }}
             >
               {isError ? (
@@ -138,13 +221,13 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                 />
               ) : isInfo ? (
                 <Info
-                  className="mt-0.5 h-4 w-4 shrink-0 text-[var(--text-secondary)]"
+                  className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-text)]"
                   aria-hidden="true"
                 />
               ) : (
                 <CheckCircle2
                   className="mt-0.5 h-4 w-4 shrink-0"
-                  style={{ color: "var(--accent)" }}
+                  style={{ color: "var(--mint)" }}
                   aria-hidden="true"
                 />
               )}
@@ -165,7 +248,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                       await toast.action?.onClick();
                       dismiss(toast.id);
                     }}
-                    className="mt-1.5 text-xs font-semibold underline underline-offset-2 cursor-pointer"
+                    className="pressable mt-1.5 text-xs font-semibold underline underline-offset-2 cursor-pointer"
                     style={{ color: "var(--accent-text)" }}
                   >
                     {toast.action.label}
@@ -177,7 +260,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                 type="button"
                 onClick={() => dismiss(toast.id)}
                 aria-label={dismissLabel}
-                className="inline-flex h-9 w-9 md:h-8 md:w-8 shrink-0 items-center justify-center rounded-md text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] cursor-pointer"
+                className="pressable inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] cursor-pointer"
               >
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
