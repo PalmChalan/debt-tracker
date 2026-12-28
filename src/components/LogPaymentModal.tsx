@@ -7,7 +7,6 @@ import {
   ArrowDownRight,
   CheckCircle2,
   ChevronDown,
-  ChevronUp,
 } from "lucide-react";
 import type { DebtRow, Language, PaymentKind } from "@/db/schema";
 import { CollapsiblePanel } from "@/components/CollapsiblePanel";
@@ -192,6 +191,7 @@ export function LogPaymentModal({
 
         showToast({
           tone: "success",
+          celebrate: res.paidOff,
           message:
             language === "th"
               ? `บันทึกจ่าย ${formatMoney(snapshotSplit.totalPaid, currencyCode)} — ${debt.name}`
@@ -438,11 +438,11 @@ export function LogPaymentModal({
               onClick={() => setShowInterestOverride((v) => !v)}
               className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
             >
-              {showInterestOverride ? (
-                <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
-              ) : (
-                <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
-              )}
+              <ChevronDown
+                data-open={showInterestOverride ? "true" : "false"}
+                className="chevron-rotate h-3.5 w-3.5"
+                aria-hidden="true"
+              />
               {t.debtDetail.adjustBankStatement}
             </button>
             <CollapsiblePanel open={showInterestOverride}>
@@ -476,7 +476,12 @@ export function LogPaymentModal({
         )}
 
         {/* Live Impact Breakdown */}
-        {preview && preview.totalMinor > 0 && (
+        <CollapsiblePanel
+          open={Boolean(preview && preview.totalMinor > 0)}
+          className="!mt-0"
+        >
+          {preview && preview.totalMinor > 0 && (
+          <div className="pt-4">
           <div className="surface-subtle p-4 space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-[var(--text-secondary)]">
@@ -607,7 +612,9 @@ export function LogPaymentModal({
               )
             )}
           </div>
-        )}
+          </div>
+          )}
+        </CollapsiblePanel>
         </div>
       </form>
     </ModalDialog>

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
+import { MotionConfig, motion } from "motion/react";
 import {
   Calculator,
   CreditCard,
@@ -16,6 +17,7 @@ import {
 } from "lucide-react";
 import type { AppSettingsRow, Language, ThemeMode } from "@/db/schema";
 import { LanguageContext } from "@/components/LanguageContext";
+import { SPRING_INDICATOR } from "@/components/MotionPrimitives";
 import { SegmentedControl } from "@/components/SegmentedControl";
 import { ToastProvider, useToast } from "@/components/ToastProvider";
 import { updateSettingsAction } from "@/lib/actions/settings";
@@ -230,29 +232,35 @@ function AppShellInner({
                       ? "text-[var(--accent-text)]"
                       : "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
                   )}
-                  style={
-                    active
-                      ? {
-                          backgroundColor: "var(--accent-soft)",
-                          boxShadow:
-                            "inset 0 0 0 1px rgba(79, 124, 255, 0.22)",
-                        }
-                      : undefined
-                  }
                 >
                   {active && (
-                    <span
+                    <motion.span
+                      layoutId="sidebar-active-bg"
+                      transition={SPRING_INDICATOR}
                       aria-hidden="true"
-                      className="absolute left-0 top-2.5 bottom-2.5 w-1 rounded-r-full"
+                      className="pointer-events-none absolute inset-0 rounded-xl"
+                      style={{
+                        backgroundColor: "var(--accent-soft)",
+                        boxShadow:
+                          "inset 0 0 0 1px rgba(79, 124, 255, 0.22)",
+                      }}
+                    />
+                  )}
+                  {active && (
+                    <motion.span
+                      layoutId="sidebar-active-bar"
+                      transition={SPRING_INDICATOR}
+                      aria-hidden="true"
+                      className="pointer-events-none absolute left-0 top-2.5 bottom-2.5 z-10 w-1 rounded-r-full"
                       style={{ backgroundColor: "var(--accent)" }}
                     />
                   )}
                   <Icon
-                    className="h-[18px] w-[18px] shrink-0"
+                    className="relative z-10 h-[18px] w-[18px] shrink-0"
                     strokeWidth={active ? 2.15 : 1.75}
                     aria-hidden="true"
                   />
-                  <span className="truncate">{item.label}</span>
+                  <span className="relative z-10 truncate">{item.label}</span>
                 </Link>
               );
             })}
@@ -462,14 +470,18 @@ function AppShellInner({
                   : "text-[var(--text-muted)]"
               )}
             >
-              <span
-                className="flex h-7 w-11 items-center justify-center rounded-full transition-colors"
-                style={{
-                  backgroundColor: active ? "var(--accent-soft)" : "transparent",
-                }}
-              >
+              <span className="relative flex h-7 w-11 items-center justify-center rounded-full">
+                {active && (
+                  <motion.span
+                    layoutId="mobile-tab-pill"
+                    transition={SPRING_INDICATOR}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 rounded-full"
+                    style={{ backgroundColor: "var(--accent-soft)" }}
+                  />
+                )}
                 <Icon
-                  className="h-4 w-4"
+                  className="relative z-10 h-4 w-4"
                   strokeWidth={active ? 2.25 : 1.75}
                   aria-hidden="true"
                 />
@@ -491,8 +503,10 @@ export function AppShell({
   children: React.ReactNode;
 }) {
   return (
-    <ToastProvider>
-      <AppShellInner settings={settings}>{children}</AppShellInner>
-    </ToastProvider>
+    <MotionConfig reducedMotion="user">
+      <ToastProvider>
+        <AppShellInner settings={settings}>{children}</AppShellInner>
+      </ToastProvider>
+    </MotionConfig>
   );
 }

@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { MoreHorizontal } from "lucide-react";
+import { EASE_OUT } from "@/components/MotionPrimitives";
 
 export interface ActionMenuItem {
   id: string;
@@ -20,6 +22,7 @@ export function ActionMenu({
   label: string;
   items: ActionMenuItem[];
 }) {
+  const prefersReducedMotion = useReducedMotion();
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<{
     top: number;
@@ -114,53 +117,78 @@ export function ActionMenu({
   }, [open, updatePosition]);
 
   const popover =
-    typeof document !== "undefined" && open && pos
+    typeof document !== "undefined"
       ? createPortal(
-          <div
-            id={menuId}
-            ref={menuRef}
-            role="menu"
-            aria-label={label}
-            data-state="open"
-            className="popover-menu fixed z-[60] w-49 rounded-xl border p-1.5"
-            style={{
-              top: pos.openUp ? undefined : `${pos.top}px`,
-              bottom: pos.openUp ? `${window.innerHeight - pos.top}px` : undefined,
-              left: `${pos.left}px`,
-              transformOrigin: pos.openUp ? "bottom right" : "top right",
-              backgroundColor: "var(--bg-elevated)",
-              borderColor: "var(--border-strong)",
-              boxShadow: "var(--shadow-popover)",
-            }}
-          >
-            {items.map((item) => (
-              <div key={item.id}>
-                {item.dividerBefore && (
-                  <div
-                    className="my-1 border-t"
-                    style={{ borderColor: "var(--border-hairline)" }}
-                  />
-                )}
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setOpen(false);
-                    item.onSelect();
-                  }}
-                  className="pressable flex min-h-10 md:min-h-9 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium hover:bg-[var(--bg-subtle)] focus:bg-[var(--bg-subtle)] focus:outline-none cursor-pointer"
-                  style={
-                    item.tone === "danger"
-                      ? { color: "var(--danger)" }
-                      : undefined
-                  }
-                >
-                  {item.icon}
-                  <span>{item.label}</span>
-                </button>
-              </div>
-            ))}
-          </div>,
+          <AnimatePresence>
+            {open && pos && (
+              <motion.div
+                id={menuId}
+                ref={menuRef}
+                role="menu"
+                aria-label={label}
+                initial={
+                  prefersReducedMotion
+                    ? { opacity: 0 }
+                    : { opacity: 0, scale: 0.95 }
+                }
+                animate={
+                  prefersReducedMotion
+                    ? { opacity: 1 }
+                    : { opacity: 1, scale: 1 }
+                }
+                exit={
+                  prefersReducedMotion
+                    ? { opacity: 0, transition: { duration: 0.12 } }
+                    : {
+                        opacity: 0,
+                        scale: 0.96,
+                        transition: { duration: 0.14, ease: EASE_OUT },
+                      }
+                }
+                transition={{ duration: 0.19, ease: EASE_OUT }}
+                className="fixed z-[60] w-49 rounded-xl border p-1.5"
+                style={{
+                  top: pos.openUp ? undefined : `${pos.top}px`,
+                  bottom: pos.openUp
+                    ? `${window.innerHeight - pos.top}px`
+                    : undefined,
+                  left: `${pos.left}px`,
+                  transformOrigin: pos.openUp ? "bottom right" : "top right",
+                  backgroundColor: "var(--bg-elevated)",
+                  borderColor: "var(--border-strong)",
+                  boxShadow: "var(--shadow-popover)",
+                }}
+              >
+                {items.map((item) => (
+                  <div key={item.id}>
+                    {item.dividerBefore && (
+                      <div
+                        className="my-1 border-t"
+                        style={{ borderColor: "var(--border-hairline)" }}
+                      />
+                    )}
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setOpen(false);
+                        item.onSelect();
+                      }}
+                      className="pressable flex min-h-10 md:min-h-9 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium hover:bg-[var(--bg-subtle)] focus:bg-[var(--bg-subtle)] focus:outline-none cursor-pointer"
+                      style={
+                        item.tone === "danger"
+                          ? { color: "var(--danger)" }
+                          : undefined
+                      }
+                    >
+                      {item.icon}
+                      <span>{item.label}</span>
+                    </button>
+                  </div>
+                ))}
+              </motion.div>
+            )}
+          </AnimatePresence>,
           document.body
         )
       : null;
@@ -170,7 +198,10 @@ export function ActionMenu({
       <button
         ref={triggerRef}
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => {
+          if (!open) updatePosition();
+          setOpen((v) => !v);
+        }}
         aria-label={label}
         aria-haspopup="menu"
         aria-expanded={open}

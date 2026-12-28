@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useId, useMemo, useState } from "react";
+import { motion } from "motion/react";
 import { ArrowDownRight, CheckCircle2, Flag, Plus } from "lucide-react";
 import {
   CartesianGrid,
@@ -14,8 +15,14 @@ import {
   YAxis,
 } from "recharts";
 import type { AppSettingsRow, DebtRow, FamilyMemberRow } from "@/db/schema";
+import { CollapsiblePanel } from "@/components/CollapsiblePanel";
 import { useAppLanguage } from "@/components/LanguageContext";
 import { MemberBadge } from "@/components/MemberBadge";
+import {
+  AnimatedMoney,
+  SPRING_INDICATOR,
+  SPRING_LIST,
+} from "@/components/MotionPrimitives";
 import {
   computeRequiredMinimum,
   simulatePortfolioPayoff,
@@ -71,6 +78,7 @@ export function PlannerClient({
   const [customAllocInputs, setCustomAllocInputs] = useState<
     Record<string, string>
   >({});
+  const [animateNumbers, setAnimateNumbers] = useState(true);
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
@@ -347,7 +355,12 @@ export function PlannerClient({
               className="font-display mt-1 text-xl font-bold tabular-nums"
               style={{ color: "var(--mint-text)" }}
             >
-              +{formatMoney(effectiveExtraMinor, currency)}
+              +
+              <AnimatedMoney
+                value={effectiveExtraMinor}
+                currency={currency}
+                animate={animateNumbers}
+              />
             </div>
           </div>
           <div className="px-6 py-4">
@@ -355,7 +368,11 @@ export function PlannerClient({
               {pl.totalCommitment}
             </div>
             <div className="font-display mt-1 text-xl font-extrabold tabular-nums">
-              {formatMoney(totalMonthlyCommitment, currency)}
+              <AnimatedMoney
+                value={totalMonthlyCommitment}
+                currency={currency}
+                animate={animateNumbers}
+              />
               <span className="text-xs font-medium text-[var(--text-muted)]">
                 {t.common.perMonth}
               </span>
@@ -383,7 +400,10 @@ export function PlannerClient({
                     ? String(totalCustomExtraMinor / 100)
                     : extraBudgetInput
                 }
-                onChange={(e) => setExtraBudgetInput(e.target.value)}
+                onChange={(e) => {
+                  setAnimateNumbers(false);
+                  setExtraBudgetInput(e.target.value);
+                }}
                 className="input-field tabular-nums text-base font-bold disabled:opacity-60 disabled:cursor-not-allowed"
               />
               {selectedStrategy === "custom" && (
@@ -405,7 +425,10 @@ export function PlannerClient({
                 step="1000"
                 min="0"
                 value={lumpSumInput}
-                onChange={(e) => setLumpSumInput(e.target.value)}
+                onChange={(e) => {
+                  setAnimateNumbers(false);
+                  setLumpSumInput(e.target.value);
+                }}
                 placeholder="0"
                 className="input-field tabular-nums text-base font-bold"
               />
@@ -416,7 +439,10 @@ export function PlannerClient({
             <input
               type="checkbox"
               checked={rollover}
-              onChange={(e) => setRollover(e.target.checked)}
+              onChange={(e) => {
+                setAnimateNumbers(true);
+                setRollover(e.target.checked);
+              }}
               className="h-4 w-4 shrink-0 accent-[var(--accent)]"
             />
             <span>{pl.rolloverLabel}</span>
@@ -448,18 +474,31 @@ export function PlannerClient({
               key={key}
               type="button"
               aria-pressed={selected}
-              onClick={() => setSelectedStrategy(key)}
+              onClick={() => {
+                setAnimateNumbers(true);
+                setSelectedStrategy(key);
+              }}
               className="interactive-card p-5 text-left cursor-pointer flex flex-col justify-between"
               style={{
                 borderColor: selected
-                  ? "var(--accent)"
+                  ? "transparent"
                   : "var(--border-hairline)",
-                backgroundColor: selected
-                  ? "var(--accent-soft)"
-                  : "var(--bg-surface)",
+                backgroundColor: "var(--bg-surface)",
               }}
             >
-              <div>
+              {selected && (
+                <motion.span
+                  layoutId="planner-strategy-highlight"
+                  transition={SPRING_INDICATOR}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 rounded-[1.125rem] border"
+                  style={{
+                    borderColor: "var(--accent)",
+                    backgroundColor: "var(--accent-soft)",
+                  }}
+                />
+              )}
+              <div className="relative z-10">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-display text-sm font-bold">
                     {pl.strategies[key]}
@@ -493,7 +532,7 @@ export function PlannerClient({
               </div>
 
               <div
-                className="mt-5 space-y-2 border-t pt-3.5"
+                className="relative z-10 mt-5 space-y-2 border-t pt-3.5"
                 style={{ borderColor: "var(--border-hairline)" }}
               >
                 <div className="flex items-baseline justify-between text-xs">
@@ -571,7 +610,8 @@ export function PlannerClient({
       </section>
 
       {/* Custom Allocation Editor */}
-      {selectedStrategy === "custom" && (
+      <CollapsiblePanel open={selectedStrategy === "custom"} className="!mt-0">
+        <div className="pt-6">
         <section className="ledger-sheet p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -585,7 +625,11 @@ export function PlannerClient({
             <div className="text-sm font-bold tabular-nums">
               {pl.totalAllocated}:{" "}
               <span style={{ color: "var(--mint-text)" }}>
-                {formatMoney(totalCustomExtraMinor, currency)}
+                <AnimatedMoney
+                  value={totalCustomExtraMinor}
+                  currency={currency}
+                  animate={animateNumbers}
+                />
               </span>
             </div>
           </div>
@@ -617,12 +661,13 @@ export function PlannerClient({
                     step="100"
                     min="0"
                     value={customAllocInputs[d.id] ?? ""}
-                    onChange={(e) =>
+                    onChange={(e) => {
+                      setAnimateNumbers(false);
                       setCustomAllocInputs((prev) => ({
                         ...prev,
                         [d.id]: e.target.value,
-                      }))
-                    }
+                      }));
+                    }}
                     placeholder={`+0 ${currencyCfg.symbol}${t.common.perMonth}`}
                     className="input-field tabular-nums"
                   />
@@ -631,7 +676,8 @@ export function PlannerClient({
             })}
           </div>
         </section>
-      )}
+        </div>
+      </CollapsiblePanel>
 
       {/* Multi-line Comparison Chart + Payoff Milestones */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -763,8 +809,10 @@ export function PlannerClient({
             style={{ borderColor: "var(--border-hairline)" }}
           >
             {activeSim.payoffMilestones.map((m, idx) => (
-              <li
+              <motion.li
                 key={m.debtId}
+                layout="position"
+                transition={SPRING_LIST}
                 className="flex flex-col gap-2.5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between hover:bg-[var(--bg-subtle)]/40 transition-colors"
               >
                 <div className="flex items-center gap-3 min-w-0">
@@ -804,7 +852,7 @@ export function PlannerClient({
                     {pl.logPaymentLink}
                   </Link>
                 </div>
-              </li>
+              </motion.li>
             ))}
           </ol>
 
@@ -826,13 +874,14 @@ export function PlannerClient({
                   <span>
                     {pl.interestSaved}:{" "}
                     <strong className="tabular-nums">
-                      {formatMoney(
-                        Math.max(
+                      <AnimatedMoney
+                        value={Math.max(
                           0,
                           baseline.totalInterest - activeSim.totalInterest
-                        ),
-                        currency
-                      )}
+                        )}
+                        currency={currency}
+                        animate={animateNumbers}
+                      />
                     </strong>
                     {" · "}
                     {pl.monthsSaved}:{" "}

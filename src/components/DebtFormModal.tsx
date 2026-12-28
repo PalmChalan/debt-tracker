@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
   ChevronDown,
-  ChevronUp,
   CreditCard,
   Flame,
   Landmark,
@@ -907,11 +906,11 @@ export function DebtFormModal({
             onClick={() => setShowMore((v) => !v)}
             className="inline-flex min-h-11 md:min-h-8 items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
           >
-            {showMore ? (
-              <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
-            ) : (
-              <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
-            )}
+            <ChevronDown
+              data-open={showMore ? "true" : "false"}
+              className="chevron-rotate h-3.5 w-3.5"
+              aria-hidden="true"
+            />
             {t.common.moreDetails}
           </button>
 

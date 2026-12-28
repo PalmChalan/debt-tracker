@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useMemo, useState, useTransition } from "react";
+import { motion } from "motion/react";
 import {
   ArrowUpRight,
   CheckCircle2,
@@ -29,6 +30,7 @@ import { useAppLanguage } from "@/components/LanguageContext";
 import { LogPaymentModal } from "@/components/LogPaymentModal";
 import { MemberBadge } from "@/components/MemberBadge";
 import { ConfirmDialog } from "@/components/ModalDialog";
+import { EASE_OUT } from "@/components/MotionPrimitives";
 import { SegmentedControl } from "@/components/SegmentedControl";
 import { useToast } from "@/components/ToastProvider";
 import { DEBT_TYPE_VISUALS } from "@/components/debtVisuals";
@@ -185,6 +187,7 @@ export function DebtsListClient({
         setPaidOffTarget(null);
         showToast({
           tone: "success",
+          celebrate: next === "paid_off",
           message:
             next === "paid_off"
               ? lang === "th"
@@ -348,10 +351,14 @@ export function DebtsListClient({
       </div>
 
       {/* Wallet Card Gallery */}
-      <div
+      <motion.div
+        key={tab}
         id={panelId}
         role="tabpanel"
         aria-labelledby={tab === "active" ? activeTabId : paidOffTabId}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.16, ease: EASE_OUT }}
       >
         {visibleDebts.length === 0 ? (
           <div className="ledger-sheet p-12 text-center space-y-3">
@@ -610,7 +617,10 @@ export function DebtsListClient({
                           className="btn-secondary min-h-11 md:min-h-9 !px-3.5 !text-xs whitespace-nowrap no-underline"
                         >
                           <span>{t.common.viewDetails}</span>
-                          <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                          <ArrowUpRight
+                            className="icon-nudge-tr h-3.5 w-3.5"
+                            aria-hidden="true"
+                          />
                         </Link>
                       </div>
 
@@ -669,7 +679,7 @@ export function DebtsListClient({
             })}
           </div>
         )}
-      </div>
+      </motion.div>
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}

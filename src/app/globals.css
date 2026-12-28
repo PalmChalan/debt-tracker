@@ -341,6 +341,49 @@ html[lang="th"] .font-display {
   transition: stroke-dashoffset 420ms var(--ease-out);
 }
 
+/* Smooth single-chevron disclosure indicator */
+.chevron-rotate {
+  transition: transform 200ms var(--ease-out);
+}
+
+.chevron-rotate[data-open="true"] {
+  transform: rotate(180deg);
+}
+
+/* Pointer-gated directional icon micro-nudges */
+.icon-nudge-right,
+.icon-nudge-tr {
+  transition: transform 180ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .group:hover .icon-nudge-right,
+  a:hover > .icon-nudge-right,
+  button:hover > .icon-nudge-right {
+    transform: translateX(2.5px);
+  }
+
+  .group:hover .icon-nudge-tr,
+  a:hover > .icon-nudge-tr,
+  button:hover > .icon-nudge-tr {
+    transform: translate(1.5px, -1.5px);
+  }
+}
+
+/* Subtle Freedom Mint confirmation pulse on a freshly paid ledger row */
+@keyframes paidRowConfirm {
+  0% {
+    background-color: var(--mint-soft);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+.paid-row-flash {
+  animation: paidRowConfirm 750ms var(--ease-out);
+}
+
 /* Tactile Inputs */
 .input-field {
   width: 100%;
@@ -534,66 +577,15 @@ html[lang="th"] .font-display {
 }
 
 /* ============================================================
-   Choreographed Overlays, Popovers, Toasts, Tabs & Hold Button
-   (Smooth & Expressive Apple / Sonner calibration)
+   Choreographed Overlays, Collapsibles, Tabs & Hold Button
+   (Modals, Popovers & Toasts use Motion for springs/gestures)
    ============================================================ */
 
-/* Centered Modal & Backdrop (160ms enter, 140ms exit) */
-.modal-backdrop {
-  opacity: 0;
-  transition: opacity 140ms var(--ease-out);
-}
-
-.modal-backdrop[data-state="open"] {
-  opacity: 1;
-  transition: opacity 160ms var(--ease-out);
-}
-
-.modal-panel {
-  transform-origin: center;
-  opacity: 0;
-  transform: scale(0.97);
-  transition: opacity 140ms var(--ease-out),
-    transform 140ms var(--ease-out);
-}
-
-.modal-panel[data-state="open"] {
-  opacity: 1;
-  transform: scale(1);
-  transition: opacity 160ms var(--ease-out),
-    transform 160ms var(--ease-out);
-}
-
-/* Trigger-Anchored Action Menu (200ms enter, 160ms exit) */
-.popover-menu {
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transform: scale(0.95);
-  transition: opacity 160ms var(--ease-out),
-    transform 160ms var(--ease-out),
-    visibility 0ms linear 160ms;
-}
-
-.popover-menu[data-state="open"] {
-  opacity: 1;
-  visibility: visible;
-  pointer-events: auto;
-  transform: scale(1);
-  transition: opacity 200ms var(--ease-out),
-    transform 200ms var(--ease-out),
-    visibility 0ms linear 0ms;
-}
-
-/* Sonner-Style Toasts (380ms ease enter, 260ms ease symmetric exit) */
+/* Invisible hover bridge between stacked toasts so hover timers don't flicker */
 .toast-card {
   position: relative;
-  opacity: 0;
-  transform: translateY(100%);
-  transition: opacity 260ms ease, transform 260ms ease;
 }
 
-/* Invisible hover bridge between stacked toasts so hover timers don't flicker */
 .toast-card::after {
   content: "";
   position: absolute;
@@ -601,12 +593,6 @@ html[lang="th"] .font-display {
   right: 0;
   top: 100%;
   height: 12px;
-}
-
-.toast-card[data-state="open"] {
-  opacity: 1;
-  transform: translateY(0);
-  transition: opacity 240ms var(--ease-out), transform 240ms var(--ease-out);
 }
 
 /* Collapsible Panel (CSS Grid 0fr -> 1fr + opacity, 220ms ease-out) */
@@ -682,49 +668,25 @@ html[lang="th"] .font-display {
    Reduced Motion: gentler opacity-only transitions, no spatial travel
    ============================================================ */
 @media (prefers-reduced-motion: reduce) {
-  .modal-panel,
-  .modal-panel[data-state="open"] {
-    transform: none;
-    transition: opacity 180ms ease;
-  }
-
-  .popover-menu,
-  .popover-menu[data-state="open"] {
-    transform: none;
-  }
-
   .progress-ring-circle,
   .progress-fill,
-  .collapsible-wrap,
-  .collapsible-wrap[data-open="true"] {
+  .segmented-active-layer,
+  .chevron-rotate,
+  .icon-nudge-right,
+  .icon-nudge-tr {
     transition: none;
   }
 
-  .popover-menu {
-    transition: opacity 140ms ease, visibility 0ms linear 140ms;
+  .collapsible-wrap {
+    transition: opacity 160ms ease, visibility 0ms linear 160ms;
   }
 
-  .popover-menu[data-state="open"] {
-    transition: opacity 160ms ease, visibility 0ms linear 0ms;
-  }
-
-  .toast-card,
-  .toast-card[data-state="open"] {
-    transform: none;
-    transition: opacity 200ms ease;
-  }
-
-  .collapsible-wrap,
   .collapsible-wrap[data-open="true"] {
     transition: opacity 160ms ease, visibility 0ms linear 0ms;
   }
 
-  .segmented-active-layer {
-    transition: none;
-  }
-
-  .progress-fill {
-    transition: none;
+  .paid-row-flash {
+    animation: none;
   }
 
   .btn-primary:active:not(:disabled),
